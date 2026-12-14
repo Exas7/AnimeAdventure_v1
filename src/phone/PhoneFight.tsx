@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
-import { DEFAULT_SETTINGS, fighterOf, recordFight, type FightRecord, type Side } from '../battle/fight';
-import { charactersInGame, proposedMissionSides, proposedOutcome, showdownSides, teamChanges } from '../battle/inGame';
+import { DEFAULT_SETTINGS, fighterOf, recordFight, type FightRecord, type Fighter } from '../battle/fight';
+import { charactersInGame, formsBlockedForOpponents, proposedMissionSides, proposedOutcome, showdownSides, teamChanges } from '../battle/inGame';
 import type { BattleView, SideNames } from '../battle/playback';
 import { BattleScreen } from '../battle/stream/BattleScreen';
 import { usePlayback, type Speed } from '../battle/usePlayback';
-import { cellMission, type Game, type GameState, type PlayerId } from '../engine';
+import { cellMission, type Character, type Game, type GameState, type PlayerId } from '../engine';
 import { Placeholder } from '../ui/Placeholder';
 import styles from './PhoneFight.module.css';
 
@@ -54,18 +54,21 @@ export function PhoneFight({ game, state, setup, onFinish, onCancel, preset, onS
   const [team] = useState(() =>
     preset ? [...preset.team] : setup.kind === 'mission' ? [...state.players[setup.player].team] : [],
   );
-  const [blocked] = useState(() => charactersInGame(state));
-  const fighters = useMemo(() => {
-    const found = new Map<string, NonNullable<ReturnType<typeof fighterOf>>>();
-    for (const id of new Set([...team, ...initial.a, ...initial.b])) {
-      const character = game.catalog.find((candidate) => candidate.id === id);
-      const fighter = character ? fighterOf(character, game.catalog, blocked) : null;
-      if (fighter) {
-        found.set(id, fighter);
-      }
-    }
-    return found;
-  }, [game.catalog, blocked, team, initial]);
+  const [blocked] = useState(() => ({
+    own: charactersInGame(state),
+    opponents: formsBlockedForOpponents(
+      state,
+      setup.kind === 'mission' ? cellMission(state.cells[setup.nodeId]) : undefined,
+    ),
+  }));
+  const fighters = useMemo(
+    () => fightersOf([...team, ...initial.a], game.catalog, blocked.own),
+    [game.catalog, blocked, team, initial],
+  );
+  const opponents = useMemo(
+    () => fightersOf(initial.b, game.catalog, blocked.opponents),
+    [game.catalog, blocked, initial],
+  );
 
   // The player chooses as many as the format asks, among their characters that can fight.
   const candidates = team.filter((id) => fighters.has(id));
@@ -117,10 +120,17 @@ export function PhoneFight({ game, state, setup, onFinish, onCancel, preset, onS
       : {};
 
   const start = () => {
-    const side = (ids: readonly string[]) => ids.flatMap((id) => fighters.get(id) ?? []);
-    const sides: Record<Side, string[]> =
-      setup.kind === 'mission' ? { a: chosen, b: initial.b } : { a: initial.a, b: initial.b };
-    setRecord(recordFight({ a: side(sides.a), b: side(sides.b) }, DEFAULT_SETTINGS, Math.random));
+    const own = setup.kind === 'mission' ? chosen : initial.a;
+    setRecord(
+      recordFight(
+        {
+          a: own.flatMap((id) => fighters.get(id) ?? []),
+          b: initial.b.flatMap((id) => opponents.get(id) ?? []),
+        },
+        DEFAULT_SETTINGS,
+        Math.random,
+      ),
+    );
     playback.restart();
   };
 
@@ -272,6 +282,23 @@ export function PhoneFight({ game, state, setup, onFinish, onCancel, preset, onS
     }[proposedOutcome(fight, mission)];
     return result + transformed;
   }
+}
+
+/** The fighters of these characters; who has no tier cannot fight and is left out. */
+function fightersOf(
+  ids: readonly string[],
+  catalog: readonly Character[],
+  blocked: ReadonlySet<string>,
+): Map<string, Fighter> {
+  const found = new Map<string, Fighter>();
+  for (const id of new Set(ids)) {
+    const character = catalog.find((candidate) => candidate.id === id);
+    const fighter = character ? fighterOf(character, catalog, blocked) : null;
+    if (fighter) {
+      found.set(id, fighter);
+    }
+  }
+  return found;
 }
 
 function Faces({

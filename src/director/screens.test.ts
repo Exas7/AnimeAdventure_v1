@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  afterEndTurn,
   challengeScreen,
   chooseAnswer,
   closeShown,
@@ -29,6 +30,25 @@ describe('preview in the director window (spec 020, criterion 5; D-032)', () => 
 
   it('without a preview, "Chiudi" closes the screen on both windows', () => {
     expect(closeShown({ shared: challengeScreen('c1'), preview: null })).toEqual(nothing);
+  });
+
+  it('"Fine turno" closes the scene of a challenge, shared or previewed (spec 097, criterion 4)', () => {
+    expect(afterEndTurn({ shared: challengeScreen('c1'), preview: null })).toEqual(nothing);
+    expect(afterEndTurn({ shared: challengeScreen('c1'), preview: { kind: 'board' } })).toEqual(nothing);
+    expect(afterEndTurn(openPreview({ shared: challengeScreen('c1'), preview: null }, 'c2'))).toEqual(nothing);
+    expect(afterEndTurn(nothing)).toEqual(nothing);
+  });
+
+  it('"Fine turno" closes the shop too; the showdown stays (spec 098, criterion 1)', () => {
+    const shop: DirectorScreens = { shared: { kind: 'shop', nodeId: 'sh1' }, preview: null };
+    expect(afterEndTurn(shop)).toEqual(nothing);
+    expect(afterEndTurn(openPreview(shop, 'c2'))).toEqual(nothing);
+    expect(afterEndTurn(exploreBoard(shop))).toEqual(nothing);
+
+    const showdown: DirectorScreens = { shared: { kind: 'showdown' }, preview: null };
+    expect(afterEndTurn(showdown)).toEqual(showdown);
+    expect(afterEndTurn(openPreview(showdown, 'c2'))).toEqual(showdown);
+    expect(afterEndTurn(exploreBoard(showdown))).toEqual(exploreBoard(showdown));
   });
 
   it('"Mostra al pubblico" replaces the stream screen, from the line shown', () => {

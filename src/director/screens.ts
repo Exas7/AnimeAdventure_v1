@@ -21,6 +21,11 @@ export function challengeScreen(nodeId: string): Overlay {
   return { kind: 'challenge', nodeId, line: 0 };
 }
 
+/** The cell of a character's scene; null for any other screen, or none. */
+export function sceneNode(screen: DirectorPreview | null): string | null {
+  return screen?.kind === 'challenge' ? screen.nodeId : null;
+}
+
 /** What the director sees: its preview if there is one, otherwise what the stream sees. */
 export function shownInDirector({ shared, preview }: DirectorScreens): Overlay | null {
   if (preview?.kind === 'board') {
@@ -51,6 +56,17 @@ export function openPreview(screens: DirectorScreens, nodeId: string): DirectorS
  */
 export function closeShown(screens: DirectorScreens): DirectorScreens {
   return screens.preview ? { ...screens, preview: null } : { ...screens, shared: null };
+}
+
+/**
+ * "Fine turno" closes the scene of a challenge, shared or previewed, and the
+ * shop: their buttons act for the player of the turn, who has changed
+ * (spec 097, 2.4; spec 098, 2.1). Only the showdown stays, also under the
+ * board being explored.
+ */
+export function afterEndTurn({ shared, preview }: DirectorScreens): DirectorScreens {
+  const left = shared?.kind === 'showdown' ? shared : null;
+  return { shared: left, preview: left && preview?.kind === 'board' ? preview : null };
 }
 
 /** "Mostra al pubblico": the scene previewed replaces what the stream shows, from the line shown now. */

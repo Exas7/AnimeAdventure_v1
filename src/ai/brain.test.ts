@@ -214,6 +214,35 @@ describe('the quiz of the AI (spec 053, criterion 5)', () => {
 });
 
 describe('the fights of the AI (spec 053, criterion 6)', () => {
+  it('never fights where no opponent has a tier, and ends its turn, at every level (spec 098, criterion 3)', () => {
+    for (const level of ['easy', 'normal', 'hard'] as const) {
+      for (const condition of ['win', 'transform'] as const) {
+        const game = aiGame({
+          tiers: { 'char-a': '' },
+          content: {
+            c1: { characterId: 'char-a', mission: { type: 'fight', format: '1v1', condition, reward: { coins: 1200 } } },
+          },
+        });
+        const random = seeded(7);
+        const memory = newMemory();
+        let current = place(game, 'c1');
+        const fights: string[] = [];
+        for (let count = 0; count < 30; count += 1) {
+          const step = nextAiStep(current, level, random, memory);
+          if (step.kind === 'end') {
+            break;
+          }
+          if (step.kind === 'fight') {
+            fights.push(step.nodeId);
+          }
+          current = apply(current, step, memory, random);
+          expect(count).toBeLessThan(29);
+        }
+        expect(fights).not.toContain('c1');
+      }
+    }
+  });
+
   it('Normale does not fight characters stronger than its own', () => {
     const game = place(aiGame({ tiers: { 'hero-1': 'C', 'char-a': 'SS' } }), 'c1');
     expect(nextAiStep(game, 'normal', seeded(1), newMemory()).kind).not.toBe('interact');

@@ -282,8 +282,8 @@ export function EpisodesSection({ catalog, onBack, showError }: EpisodesSectionP
         onDeleteKeeper={deleteKeeper}
         onImportMissions={importMissions}
         onImportQuestions={importQuestions}
-        onSave={async (episode) => {
-          const id = newEpisodeId();
+        onSave={async (episode, savedId) => {
+          const id = savedId ?? newEpisodeId();
           await saveEpisode(id, episode);
           refresh();
           return id;

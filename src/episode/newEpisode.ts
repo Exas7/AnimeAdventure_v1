@@ -8,6 +8,33 @@ import type { Content } from './fill';
 // The guided creation of an episode (spec 028, 3.3): the state of the
 // libraries before starting, and the episode the steps put together.
 
+/** What the steps hold now; the map and the content are null until they are chosen. */
+export interface WizardSteps {
+  name: string;
+  mapId: string;
+  map: GameMap | null;
+  content: Content | null;
+  starters: StarterProposals;
+}
+
+/** The steps as they were when the episode went into the library, and its code there. */
+export interface SavedSteps {
+  id: string;
+  steps: WizardSteps;
+}
+
+/** Nothing changed since the episode was saved (spec 097, 2.8): every step makes new values when it changes one. */
+export function isSavedAs(saved: SavedSteps | null, now: WizardSteps): boolean {
+  return (
+    saved !== null &&
+    saved.steps.name === now.name &&
+    saved.steps.mapId === now.mapId &&
+    saved.steps.map === now.map &&
+    saved.steps.content === now.content &&
+    saved.steps.starters === now.starters
+  );
+}
+
 export type LibraryId = 'characters' | 'powers' | 'keepers' | 'missions' | 'questions';
 
 /** One line of "Prima di cominciare": ready, or what is missing and what it means. */

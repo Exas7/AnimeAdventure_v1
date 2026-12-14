@@ -230,6 +230,35 @@ describe('missions in progress and their conditions (spec 026, 2.4)', () => {
     expect(currentState(game).players.p1.turnsToSkip).toBe(0);
   });
 
+  it('Attendi: a reward given early gives back the turns not yet skipped, and only those (spec 097, criterion 7; D-114)', () => {
+    let game = withMission('c3', { type: 'wait', turns: 4, reward: { coins: 900 } });
+    game = play(
+      game,
+      { type: 'setTurnsToSkip', player: 'p1', turns: 1 },
+      { type: 'acceptMission', nodeId: 'c3', player: 'p1' },
+    );
+    expect(currentState(game).players.p1.turnsToSkip).toBe(5);
+    const before = currentState(game);
+    game = act(game, { type: 'completeMission', nodeId: 'c3', player: 'p1' });
+    expect(currentState(game).players.p1.turnsToSkip).toBe(1);
+    expect(game.history.at(-1)?.events).toContain('G1 non salta più 4 turni');
+    expect(currentState(undo(game))).toEqual(before);
+  });
+
+  it('Attendi and Salta turni: who loses the mission to the other player stops skipping for it (spec 097; D-114)', () => {
+    for (const type of ['wait', 'skipTurns'] as const) {
+      let game = withMission('c3', { type, turns: 1, reward: { coins: 900 } });
+      game = play(
+        game,
+        { type: 'acceptMission', nodeId: 'c3', player: 'p1' },
+        { type: 'completeMission', nodeId: 'c3', player: 'p2' },
+      );
+      expect(currentState(game).players.p1.turnsToSkip).toBe(0);
+      expect(currentState(game).players.p2.turnsToSkip).toBe(0);
+      expect(game.history.at(-1)?.events).toContain('G1 non salta più 1 turno');
+    }
+  });
+
   it('an Attendi accepted before spec 078 keeps the old rule: played turns, nothing skipped (criterion 5)', () => {
     let game = withMission('c3', { type: 'wait', turns: 2, reward: {} });
     game = act(game, { type: 'acceptMission', nodeId: 'c3', player: 'p1' });

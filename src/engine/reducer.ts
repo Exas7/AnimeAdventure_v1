@@ -33,6 +33,7 @@ import {
   BASE_ACTIONS,
   BASE_INTERACTIONS,
   PLAYER_IDS,
+  type ActiveMission,
   type GameAction,
   type GameContext,
   type GameState,
@@ -401,8 +402,9 @@ function acceptMission(
  * "Dai il premio", "Vinta", "Completata" (spec 026, 2.3 and 2.4): the
  * reward goes to the player and the cell is conquered by them, in one action
  * that one undo takes back. The mission leaves the missions in progress of
- * both players: whoever completes it first wins it. `withoutCharacters`
- * leaves out the characters of the reward (spec 063, D-092).
+ * both players: whoever completes it first wins it, and the turns still to
+ * skip for it are not skipped any more (D-114). `withoutCharacters` leaves
+ * out the characters of the reward (spec 063, D-092).
  */
 function completeMission(
   state: GameState,
@@ -453,6 +455,12 @@ function completeMission(
         `Missione di ${giver} completata da ${player.name}: tolta dalle missioni in corso di ${loser}`,
       );
     }
+    if (active.nodeId === nodeId) {
+      const freed = releaseTurns(state, active);
+      if (freed > 0) {
+        out.events.push(`${state.players[active.player].name} non salta più ${freed} ${freed === 1 ? 'turno' : 'turni'}`);
+      }
+    }
   }
   state.activeMissions = (state.activeMissions ?? []).filter((active) => active.nodeId !== nodeId);
 
@@ -484,10 +492,16 @@ function abandonMission(state: GameState, missionId: number): void {
   if (!active) {
     throw new EngineError(`Unknown mission "${missionId}"`);
   }
-  // Turns still to skip for this mission are not skipped any more.
-  const player = state.players[active.player];
-  player.turnsToSkip = Math.max(0, player.turnsToSkip - (active.turnsToSkipLeft ?? 0));
+  releaseTurns(state, active);
   state.activeMissions = missions.filter((candidate) => candidate.id !== missionId);
+}
+
+/** The turns still to skip for a mission that ends are not skipped any more (spec 078, D-114): how many. */
+function releaseTurns(state: GameState, active: ActiveMission): number {
+  const player = state.players[active.player];
+  const freed = Math.min(player.turnsToSkip, active.turnsToSkipLeft ?? 0);
+  player.turnsToSkip -= freed;
+  return freed;
 }
 
 function usePower(

@@ -6,6 +6,7 @@ import { openSyncChannel } from '../sync/channel';
 import type { LiveView } from '../sync/liveView';
 import { requestViewMessage } from '../sync/messages';
 import type { StarterChoiceView } from '../starters/starterChoice';
+import { CrashGuard } from '../ui/CrashGuard';
 import { PlayerPanel } from '../ui/PlayerPanel';
 import { Stage } from '../ui/Stage';
 import { StarterChoiceScreen } from '../ui/StarterChoiceScreen';
@@ -42,6 +43,24 @@ export function StreamApp() {
     return () => channel.close();
   }, []);
 
+  // An error while drawing: the audience sees the plain background, and the
+  // next update of the director is drawn again (spec 097, 2.2).
+  return (
+    <CrashGuard resetKey={battle ?? choice ?? view} fallback={() => <div className={styles.waiting} />}>
+      <StreamScreen view={view} choice={choice} battle={battle} heardFromDirector={heardFromDirector} />
+    </CrashGuard>
+  );
+}
+
+interface StreamScreenProps {
+  view: LiveView | null;
+  choice: StarterChoiceView | null;
+  battle: BattleView | null;
+  heardFromDirector: boolean;
+}
+
+/** What the stream shows now: a fight, the starter choice, or the game. */
+function StreamScreen({ view, choice, battle, heardFromDirector }: StreamScreenProps) {
   if (battle) {
     return (
       <div className={styles.battle}>

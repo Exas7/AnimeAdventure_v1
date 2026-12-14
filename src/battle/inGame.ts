@@ -106,6 +106,16 @@ export function charactersInGame(state: GameState): Set<string> {
   return ids;
 }
 
+/**
+ * The forms the opponents of a mission may not take. In "Costringimi a
+ * trasformarmi" none is forbidden (D-113): the next form of who opens a grey
+ * road often stands behind that very road. No double comes from it: after
+ * the fight the cell's character is back as it was (D-060).
+ */
+export function formsBlockedForOpponents(state: GameState, mission: Mission | undefined): Set<string> {
+  return mission?.condition === 'transform' ? new Set() : charactersInGame(state);
+}
+
 export type MissionOutcome = 'won' | 'lost' | 'transformed';
 
 /**

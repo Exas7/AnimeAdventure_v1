@@ -85,7 +85,9 @@ import { buildSetup, defaultNewGameForm, playerNames, type NewGameForm } from '.
 import { orderChoices, type MapChoice } from './mapGroups';
 import { NewGameScreen, NewGameUnavailable } from './NewGameScreen';
 import { pawnDropAction, pawnDropWarnings } from './pawnDrop';
+import { doneInScene, sceneStart, type SceneStart } from './sceneDone';
 import {
+  afterEndTurn,
   challengeScreen,
   chooseAnswer,
   closeShown,
@@ -94,6 +96,7 @@ import {
   isExploring,
   nextLine,
   openPreview,
+  sceneNode,
   showPreviewToAll,
   shownInDirector,
   type DirectorPreview,
@@ -125,12 +128,14 @@ interface DirectorAppProps {
    * choice and editors, but the game is played on the phone, without stream.
    */
   phone?: boolean;
+  /** After an unexpected error: the game to go on with at once, without the start menu (spec 097, 2.2). */
+  resumeGame?: Game | null;
 }
 
 /** The director window: the only one that changes the game (D-005). */
-export function DirectorApp({ phone = false }: DirectorAppProps) {
+export function DirectorApp({ phone = false, resumeGame = null }: DirectorAppProps) {
   const session = useGameSession();
-  const { game, perform, showError } = session;
+  const { game, perform, showError, start: startGameSession } = session;
   const [screen, setScreen] = useState<Screen>('loading');
   const [saved, setSaved] = useState<Game | null>(null);
   // Imported character list (D-017); null until one is imported (spec 010).
@@ -194,9 +199,19 @@ export function DirectorApp({ phone = false }: DirectorAppProps) {
   const arbitratedGame = phone || (game !== null && isArbitrated(game));
 
   // Any change to the game (another action, undo, end of turn) cancels a pending second click.
+  // A notification that closes is not one: it leaves the last action as it is (spec 097, 2.5).
+  const lastAction = game?.history.at(-1)?.action;
   useEffect(() => {
     setPending(null);
-  }, [game]);
+  }, [lastAction]);
+
+  // When the scenes on screen opened, the shared one and the director's preview: their
+  // buttons give the reward once (spec 097, 2.3).
+  const actionsDone = game?.history.length ?? 0;
+  const sharedScene = useRef<SceneStart | null>(null);
+  const previewScene = useRef<SceneStart | null>(null);
+  sharedScene.current = sceneStart(sharedScene.current, sceneNode(session.overlay), actionsDone);
+  previewScene.current = sceneStart(previewScene.current, sceneNode(preview), actionsDone);
 
   // «Nuova partita» opens with «Regia + Stream» every time (spec 076, 2.1).
   useEffect(() => {
@@ -231,14 +246,20 @@ export function DirectorApp({ phone = false }: DirectorAppProps) {
         }
       })
       .finally(() => {
-        if (!cancelled) {
+        if (cancelled) {
+          return;
+        }
+        if (resumeGame) {
+          startGameSession(resumeGame);
+          setScreen('play');
+        } else {
           setScreen('start');
         }
       });
     return () => {
       cancelled = true;
     };
-  }, [showError]);
+  }, [showError, startGameSession, resumeGame]);
 
   const { undo, redo } = session;
   useEffect(() => {
@@ -1033,11 +1054,11 @@ export function DirectorApp({ phone = false }: DirectorAppProps) {
   // Pawns together at the end of a turn: the showdown opens by itself, and the
   // host can close it and play on (D-029). Ending a turn never moves a pawn,
   // so the positions before it are the ones after it.
+  // A challenge or a shop closes: its buttons would act for the other player (spec 097, 2.4; spec 098, 2.1).
   const endTurn = () =>
     tryWithRules({ type: 'endTurn' }, () => {
-      if (showdownDue(state)) {
-        session.setOverlay({ kind: 'showdown' });
-      }
+      const next = afterEndTurn(screens);
+      applyScreens(showdownDue(state) ? { ...next, shared: { kind: 'showdown' } } : next);
     });
 
   endTurnRef.current = endTurn;
@@ -1114,12 +1135,21 @@ export function DirectorApp({ phone = false }: DirectorAppProps) {
               const shown = shownInDirector(screens);
               const answer = shown?.kind === 'challenge' ? shown.answer : undefined;
               const close = () => applyScreens(closeShown(screens));
+              // Once per scene: a double click does not count twice (spec 097, 2.3).
+              const scene = preview ? previewScene.current : sharedScene.current;
+              const rewarded = doneInScene(game.history, scene, 'completeMission');
+              const accepted = doneInScene(game.history, scene, 'acceptMission');
               const complete = (label: string) => (
                 <button
-                  title={`Il premio va a ${name(current)}`}
+                  disabled={rewarded}
+                  title={
+                    rewarded
+                      ? 'Per darlo un\'altra volta, chiudi e riapri la scena'
+                      : `Il premio va a ${name(current)}`
+                  }
                   onClick={() => perform({ type: 'completeMission', nodeId, player: current })}
                 >
-                  {label}
+                  {rewarded ? 'Premio dato ✓' : label}
                 </button>
               );
               return (
@@ -1162,10 +1192,15 @@ export function DirectorApp({ phone = false }: DirectorAppProps) {
                   {mission?.type === 'other' && complete('Completata')}
                   {mission && LASTING_MISSIONS.includes(mission.type) && (
                     <button
-                      title={`La missione va tra quelle in corso di ${name(current)}`}
+                      disabled={accepted}
+                      title={
+                        accepted
+                          ? 'Per accettarla un\'altra volta, chiudi e riapri la scena'
+                          : `La missione va tra quelle in corso di ${name(current)}`
+                      }
                       onClick={() => perform({ type: 'acceptMission', nodeId, player: current })}
                     >
-                      Accetta
+                      {accepted ? 'Accettata ✓' : 'Accetta'}
                     </button>
                   )}
                   {preview ? (

@@ -3,13 +3,36 @@ import { addNode, newMap } from '../editor/mapEdit';
 import { emptyProposals, withProposal } from '../starters/proposals';
 import { DEFAULT_READY_POWERS } from '../starters/readyPowers';
 import { parseEpisode, serializeEpisode } from './episodeFile';
-import { libraryStatus, newEpisode } from './newEpisode';
+import { isSavedAs, libraryStatus, newEpisode, type WizardSteps } from './newEpisode';
 
 const characters = [
   { id: 'krilin', name: 'Krilin', tier: 'C' },
   { id: 'freeza', name: 'Freeza', tier: 'S', villain: true },
   { id: 'bulma', name: 'Bulma', shopkeeper: true },
 ];
+
+describe('saved, or changed after the save (spec 097, criterion 8)', () => {
+  const steps: WizardSteps = { name: 'Nameck · 1', mapId: 'm1', map: newMap('Nameck'), content: {}, starters: emptyProposals() };
+  const saved = { id: 'e1', steps };
+
+  it('the same values are saved; before the first save nothing is', () => {
+    expect(isSavedAs(saved, { ...steps })).toBe(true);
+    expect(isSavedAs(null, steps)).toBe(false);
+  });
+
+  it('a change in any step is not', () => {
+    const changes: Partial<WizardSteps>[] = [
+      { name: 'Nameck · 2' },
+      { mapId: 'm2' },
+      { map: newMap('Nameck') },
+      { content: {} },
+      { starters: withProposal(steps.starters, 'p1', 0, { characterId: 'krilin', powers: [] }) },
+    ];
+    for (const change of changes) {
+      expect(isSavedAs(saved, { ...steps, ...change })).toBe(false);
+    }
+  });
+});
 
 describe('"Prima di cominciare": the state of the libraries (spec 028, criterion 2)', () => {
   it('everything ready: green ticks with the numbers', () => {

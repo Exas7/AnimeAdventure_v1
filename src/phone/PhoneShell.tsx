@@ -1,4 +1,4 @@
-import { DirectorApp } from '../director/DirectorApp';
+import { SafeDirector } from '../director/SafeDirector';
 import styles from './PhoneShell.module.css';
 
 /**
@@ -10,7 +10,7 @@ export function PhoneShell() {
   return (
     <div className={styles.shell}>
       <div className={styles.app}>
-        <DirectorApp phone />
+        <SafeDirector phone />
       </div>
       <div className={styles.rotate} role="alert">
         <span className={styles.icon} aria-hidden="true">

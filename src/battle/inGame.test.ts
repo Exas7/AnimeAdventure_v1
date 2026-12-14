@@ -13,6 +13,7 @@ import {
 import type { FightRecord, FightSnapshot, Fighter } from './fight';
 import {
   charactersInGame,
+  formsBlockedForOpponents,
   missionSides,
   partnersFor,
   proposedMissionSides,
@@ -114,6 +115,14 @@ describe('the simulator inside the game (spec 037, 2.4-2.5 and criteria 6-8)', (
     const transformMission = fight('1v1', undefined, 'transform');
     expect(proposedOutcome(recordOf(teams, { a: [0], b: [1] }, 'b'), transformMission)).toBe('transformed');
     expect(proposedOutcome(recordOf(teams, { a: [0], b: [0] }, 'a'), transformMission)).toBe('lost');
+  });
+
+  it('"costringimi a trasformarmi" forbids no form to the opponents; any other mission does (spec 097, criterion 1; D-113)', () => {
+    const transform = fight('1v1', undefined, 'transform');
+    const state = currentState(gameWith(transform));
+    expect(formsBlockedForOpponents(state, transform).size).toBe(0);
+    expect(formsBlockedForOpponents(state, fight('1v1'))).toEqual(charactersInGame(state));
+    expect(formsBlockedForOpponents(state, undefined)).toEqual(charactersInGame(state));
   });
 
   it('C8: "Aggiorna la squadra" changes only the player\'s characters of the team, even after a lost fight', () => {

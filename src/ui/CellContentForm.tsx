@@ -1,4 +1,4 @@
-import { useId, useMemo, useState } from 'react';
+import { useEffect, useId, useMemo, useState } from 'react';
 import {
   cellMission,
   cleanLines,
@@ -28,6 +28,8 @@ interface CellContentFormProps {
   suggestions?: { lines: string[] };
   onSave(content: CellContent): void;
   onCancel(): void;
+  /** What is written and not saved yet, at every change; null when there is nothing (spec 097, 2.9). */
+  onUnsaved?(content: CellContent | null): void;
   /** Shows the challenge as it will look, with what is in the form now (spec 007). */
   onPreview?: (content: CellContent) => void;
   /** Older versions of special shopkeepers that only this episode has (spec 022). */
@@ -78,6 +80,16 @@ export function CellContentForm(props: CellContentFormProps) {
     }
     return content;
   };
+
+  // Compared with the form as it opened, not with the cell: an old format reads as a mission (D-039).
+  const written = JSON.stringify(current());
+  const [opened] = useState(written);
+  const { onUnsaved } = props;
+  useEffect(() => {
+    onUnsaved?.(written === opened ? null : (JSON.parse(written) as CellContent));
+  }, [written, opened, onUnsaved]);
+  // The form closes, or another cell opens in it: nothing is left to save.
+  useEffect(() => () => onUnsaved?.(null), [onUnsaved]);
 
   const addForSale = () => {
     if (newForSale && !forSale.includes(newForSale)) {

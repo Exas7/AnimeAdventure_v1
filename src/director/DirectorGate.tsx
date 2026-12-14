@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
-import { DirectorApp } from './DirectorApp';
 import { directorWindow, type DirectorWindow } from './directorLock';
+import { SafeDirector } from './SafeDirector';
 import styles from './Screens.module.css';
 
 // One per page: the window keeps the lock for as long as it is open.
@@ -17,7 +17,7 @@ export function DirectorGate() {
   const status = useSyncExternalStore(here.subscribe, here.status);
 
   if (status === 'active') {
-    return <DirectorApp />;
+    return <SafeDirector />;
   }
   if (status === 'checking') {
     return <div className={styles.screen} />;

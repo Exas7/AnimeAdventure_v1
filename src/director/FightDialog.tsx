@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { DEFAULT_SETTINGS, fighterOf, recordFight, SIDES, type FightRecord } from '../battle/fight';
+import { DEFAULT_SETTINGS, fighterOf, recordFight, SIDES, type FightRecord, type Side } from '../battle/fight';
 import type { Sides } from '../battle/inGame';
 import { FightPanel } from '../battle/page/FightPanel';
 import { TeamColumn } from '../battle/page/TeamColumn';
@@ -17,8 +17,8 @@ interface FightDialogProps {
   catalog: Character[];
   /** Who is proposed on the field; the host can change it before the fight. */
   initial: Sides;
-  /** Forms a transformation may not take: already elsewhere in the game (D-064). */
-  blocked: ReadonlySet<string>;
+  /** Forms a transformation of each side may not take: already elsewhere in the game (D-064, D-113). */
+  blocked: Readonly<Record<Side, ReadonlySet<string>>>;
   /** Sends the fight to the stream while it is told; null when it closes. */
   onView(view: BattleView | null): void;
   /** What the host can do once the fight is over. */
@@ -33,25 +33,24 @@ interface FightDialogProps {
  */
 export function FightDialog(props: FightDialogProps) {
   const { title, names, catalog, initial, blocked, onView, outcome, onClose } = props;
-  const fighters = useMemo(
-    () =>
+  const fighters = useMemo(() => {
+    const ofSide = (side: Side) =>
       new Map(
         catalog.flatMap((character) => {
-          const fighter = fighterOf(character, catalog, blocked);
+          const fighter = fighterOf(character, catalog, blocked[side]);
           return fighter ? [[fighter.id, { character, fighter }] as const] : [];
         }),
-      ),
-    [catalog, blocked],
-  );
+      );
+    return { a: ofSide('a'), b: ofSide('b') };
+  }, [catalog, blocked]);
   // Characters without a tier cannot fight (spec 037, 2.4): left out, and said.
   const [left] = useState(() =>
-    SIDES.flatMap((side) => initial[side])
-      .filter((id) => !fighters.has(id))
+    SIDES.flatMap((side) => initial[side].filter((id) => !fighters[side].has(id)))
       .map((id) => catalog.find((character) => character.id === id)?.name ?? id),
   );
   const [teams, setTeams] = useState<Sides>(() => ({
-    a: initial.a.filter((id) => fighters.has(id)),
-    b: initial.b.filter((id) => fighters.has(id)),
+    a: initial.a.filter((id) => fighters.a.has(id)),
+    b: initial.b.filter((id) => fighters.b.has(id)),
   }));
   const [record, setRecord] = useState<FightRecord | null>(null);
   const playback = usePlayback(record);
@@ -67,8 +66,8 @@ export function FightDialog(props: FightDialogProps) {
   useEffect(() => () => onView(null), [onView]);
 
   const start = () => {
-    const side = (ids: string[]) => ids.flatMap((id) => fighters.get(id)?.fighter ?? []);
-    setRecord(recordFight({ a: side(teams.a), b: side(teams.b) }, DEFAULT_SETTINGS, Math.random));
+    const team = (side: Side) => teams[side].flatMap((id) => fighters[side].get(id)?.fighter ?? []);
+    setRecord(recordFight({ a: team('a'), b: team('b') }, DEFAULT_SETTINGS, Math.random));
     playback.restart();
   };
 
@@ -97,7 +96,7 @@ export function FightDialog(props: FightDialogProps) {
                   side={side}
                   name={names[side]}
                   ids={teams[side]}
-                  fighters={fighters}
+                  fighters={fighters[side]}
                   onChange={(ids) => setTeams({ ...teams, [side]: ids })}
                 />
               ))}

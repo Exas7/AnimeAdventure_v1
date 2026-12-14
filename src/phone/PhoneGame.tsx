@@ -14,6 +14,7 @@ import {
   type AiMemory,
 } from '../ai/brain';
 import type { FightRecord } from '../battle/fight';
+import { describeError } from '../describeError';
 import { proposedOutcome } from '../battle/inGame';
 import { TrainingDialog } from '../director/TrainingDialog';
 import { activeTravel, copiesOf, travelCells, type TravelChoice } from '../director/travel';
@@ -321,8 +322,21 @@ export function PhoneGame({ session, game, phone, onMenu, onGameOver }: PhoneGam
     setAiSummary(aiLog.current.length > 0 ? [...aiLog.current] : ['Non fa niente e passa il turno']);
   };
 
-  /** One step of the AI's turn (spec 053, 2.2). */
+  /**
+   * A step of the AI's turn that fails ends the turn and says why: nothing
+   * else would make the AI go on, and the game would wait forever (spec 098, 2.3).
+   */
   const runAiStep = () => {
+    try {
+      takeAiStep();
+    } catch (cause) {
+      session.showError(`L'IA si è fermata per un errore e passa il turno: ${describeError(cause)}`);
+      endAiTurn();
+    }
+  };
+
+  /** One step of the AI's turn (spec 053, 2.2). */
+  const takeAiStep = () => {
     if (!ai) {
       return;
     }

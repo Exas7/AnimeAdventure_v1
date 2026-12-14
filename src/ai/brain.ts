@@ -1,5 +1,5 @@
 import { DEFAULT_SETTINGS, fighterOf, fightStats, recordFight, type Fighter, type FightRecord } from '../battle/fight';
-import { charactersInGame, proposedMissionSides, showdownSides } from '../battle/inGame';
+import { charactersInGame, formsBlockedForOpponents, proposedMissionSides, showdownSides } from '../battle/inGame';
 import { tierRank, type Random } from '../episode/fill';
 import {
   awayCells,
@@ -316,8 +316,12 @@ function myFighters(game: Game, state: GameState, player: PlayerId): string[] {
     .sort((a, b) => rank(game, b) - rank(game, a));
 }
 
-function toFighters(game: Game, state: GameState, ids: readonly string[]): Fighter[] {
-  const blocked = charactersInGame(state);
+function toFighters(
+  game: Game,
+  state: GameState,
+  ids: readonly string[],
+  blocked: ReadonlySet<string> = charactersInGame(state),
+): Fighter[] {
   return ids.flatMap((id) => {
     const character = game.catalog.find((candidate) => candidate.id === id);
     const fighter = character ? fighterOf(character, game.catalog, blocked) : null;
@@ -342,6 +346,11 @@ export function chooseFighters(game: Game, state: GameState, nodeId: string, lev
   return candidates.slice(0, size);
 }
 
+/** The opponents of a mission, with the forms they can take in it (D-113). */
+function missionOpponents(game: Game, state: GameState, nodeId: string, ids: readonly string[]): Fighter[] {
+  return toFighters(game, state, ids, formsBlockedForOpponents(state, cellMission(state.cells[nodeId])));
+}
+
 /** The fight of a mission, already decided: what the phone shows and applies (spec 053, 2.2). */
 export function aiFight(
   game: Game,
@@ -352,7 +361,7 @@ export function aiFight(
 ): { record: FightRecord; team: string[] } {
   const opponents = proposedMissionSides(state, nodeId, state.currentPlayer, game.catalog).b;
   const record = recordFight(
-    { a: toFighters(game, state, fighters), b: toFighters(game, state, opponents) },
+    { a: toFighters(game, state, fighters), b: missionOpponents(game, state, nodeId, opponents) },
     DEFAULT_SETTINGS,
     random,
   );
@@ -366,6 +375,11 @@ function fightChance(game: Game, state: GameState, nodeId: string, level: AiLeve
     return 0;
   }
   const opponents = proposedMissionSides(state, nodeId, state.currentPlayer, game.catalog).b;
+  const rivals = missionOpponents(game, state, nodeId, opponents);
+  if (rivals.length === 0) {
+    // Nobody to fight in the simulator: characters without a tier (spec 098, 2.3).
+    return 0;
+  }
   const rules = LEVELS[level];
   if (rules.fights === 'any') {
     return 0.5;
@@ -384,7 +398,7 @@ function fightChance(game: Game, state: GameState, nodeId: string, level: AiLeve
     return known;
   }
   const stats = fightStats(
-    { a: toFighters(game, state, fighters), b: toFighters(game, state, opponents) },
+    { a: toFighters(game, state, fighters), b: rivals },
     DEFAULT_SETTINGS,
     SIMULATIONS,
     random,

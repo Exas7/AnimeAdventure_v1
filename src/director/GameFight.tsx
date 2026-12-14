@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import type { FightRecord } from '../battle/fight';
-import { charactersInGame, proposedMissionSides, proposedOutcome, showdownSides, teamChanges } from '../battle/inGame';
+import { charactersInGame, formsBlockedForOpponents, proposedMissionSides, proposedOutcome, showdownSides, teamChanges } from '../battle/inGame';
 import pageStyles from '../battle/page/BattlePage.module.css';
 import type { BattleView, SideNames } from '../battle/playback';
 import { cellMission, type Game, type GameAction, type GameState, type PlayerId } from '../engine';
@@ -35,7 +35,10 @@ export function GameFight({ game, state, setup, perform, onView, onLost, onClose
       ? proposedMissionSides(state, setup.nodeId, setup.player, game.catalog)
       : showdownSides(state),
   );
-  const [blocked] = useState(() => charactersInGame(state));
+  const [blocked] = useState(() => ({
+    a: charactersInGame(state),
+    b: formsBlockedForOpponents(state, setup.kind === 'mission' ? cellMission(state.cells[setup.nodeId]) : undefined),
+  }));
   const [team] = useState(() => (setup.kind === 'mission' ? state.players[setup.player].team : []));
   const [chosen, setChosen] = useState<'reward' | 'lost' | null>(null);
   const [updated, setUpdated] = useState(false);

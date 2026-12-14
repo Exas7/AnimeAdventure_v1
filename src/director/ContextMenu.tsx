@@ -1,6 +1,7 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Frame } from '../theme/Frame';
 import type { ScreenPoint } from '../ui/Board';
+import { menuPosition } from './menuPosition';
 import styles from './ContextMenu.module.css';
 
 export interface MenuItem {
@@ -22,6 +23,15 @@ interface ContextMenuProps {
 /** Small menu opened with the right mouse button on a cell or a path. */
 export function ContextMenu({ menu, onClose }: ContextMenuProps) {
   const ref = useRef<HTMLDivElement>(null);
+  const [position, setPosition] = useState(menu.at);
+
+  // Measured before it is painted: near the edges the menu never shows out of place (spec 097, 2.6).
+  useLayoutEffect(() => {
+    const box = ref.current?.getBoundingClientRect();
+    if (box) {
+      setPosition(menuPosition(menu.at, box, { width: window.innerWidth, height: window.innerHeight }));
+    }
+  }, [menu]);
 
   useEffect(() => {
     const closeOnOutsideClick = (event: MouseEvent) => {
@@ -48,7 +58,7 @@ export function ContextMenu({ menu, onClose }: ContextMenuProps) {
       ref={ref}
       className={styles.menu}
       contentClassName={styles.items}
-      style={{ left: menu.at.x, top: menu.at.y }}
+      style={{ left: position.x, top: position.y }}
       role="menu"
     >
       {menu.title && <div className={styles.title}>{menu.title}</div>}

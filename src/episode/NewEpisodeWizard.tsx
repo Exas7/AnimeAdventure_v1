@@ -23,7 +23,7 @@ import { checkEpisode, checkMissions, emptyCharacterCells } from './checks';
 import type { Episode } from './episodeFile';
 import type { MapOption } from './EpisodeLibraryScreen';
 import type { Content } from './fill';
-import { libraryStatus, newEpisode, type LibraryId } from './newEpisode';
+import { isSavedAs, libraryStatus, newEpisode, type LibraryId, type SavedSteps } from './newEpisode';
 import { PrepCanvas } from './PrepCanvas';
 import { SpecialKeepersPanel } from './SpecialKeepersPanel';
 import {
@@ -61,8 +61,8 @@ interface NewEpisodeWizardProps {
   onDeleteKeeper(id: string): void;
   onImportMissions(file: File): Promise<string[]>;
   onImportQuestions(file: File): Promise<string[]>;
-  /** Saves the new episode in the library and resolves with its code. */
-  onSave(episode: Episode): Promise<string>;
+  /** Saves the episode in the library, over the one with this code if there is one; resolves with its code. */
+  onSave(episode: Episode, id: string | null): Promise<string>;
   onOpenInEditor(id: string, episode: Episode): void;
   onClose(): void;
   showError(message: string): void;
@@ -95,7 +95,8 @@ export function NewEpisodeWizard(props: NewEpisodeWizardProps) {
   const [cellSummary, setCellSummary] = useState<string[]>([]);
   const [view, setView] = useState<ViewBox | null>(null);
   const [newPowerFor, setNewPowerFor] = useState<((power: ReadyPower) => void) | null>(null);
-  const [savedId, setSavedId] = useState<string | null>(null);
+  // The episode as it was saved, to tell when something changed since (spec 097, 2.8).
+  const [saved, setSaved] = useState<SavedSteps | null>(null);
   const [exitAsked, setExitAsked] = useState(false);
   const [report, setReport] = useState<string[]>([]);
 
@@ -168,7 +169,6 @@ export function NewEpisodeWizard(props: NewEpisodeWizardProps) {
     const result = randomizeStartersStep(content, sources());
     setStarters(result.proposals);
     setStarterNotes(result.notes);
-    setSavedId(null);
   };
 
   const randomizeShops = () => {
@@ -178,7 +178,6 @@ export function NewEpisodeWizard(props: NewEpisodeWizardProps) {
     const result = randomizeShopsStep(map, content ?? {}, starters, sources());
     setContent(result.content);
     setShopSummary(result.summary);
-    setSavedId(null);
   };
 
   const randomizeCells = () => {
@@ -188,7 +187,6 @@ export function NewEpisodeWizard(props: NewEpisodeWizardProps) {
     const result = randomizeCellsStep(map, content ?? {}, starters, sources());
     setContent(result.content);
     setCellSummary(result.summary);
-    setSavedId(null);
   };
 
   // "Puntata casuale": every step in order, then "Fine" to look at the result.
@@ -210,7 +208,8 @@ export function NewEpisodeWizard(props: NewEpisodeWizardProps) {
     setContent(result.content);
     setShopSummary(result.shopSummary);
     setCellSummary(result.cellSummary);
-    setSavedId(null);
+    // Another episode: the one saved before stays in the library.
+    setSaved(null);
     setExitAsked(false);
     setStep(STEPS.length - 1);
   };
@@ -226,20 +225,23 @@ export function NewEpisodeWizard(props: NewEpisodeWizardProps) {
       ]
     : [];
 
+  const steps = { name, mapId, map, content, starters };
+  const savedNow = isSavedAs(saved, steps);
+
   const save = () => {
     if (!episode) {
       return;
     }
     props
-      .onSave(episode)
-      .then(setSavedId)
+      .onSave(episode, saved?.id ?? null)
+      .then((id) => setSaved({ id, steps }))
       .catch((cause: unknown) =>
         props.showError(`Puntata non salvata: ${describeError(cause)}`),
       );
   };
 
   const exit = () => {
-    if (started && !savedId && !exitAsked) {
+    if (started && !savedNow && !exitAsked) {
       setExitAsked(true);
       return;
     }
@@ -254,7 +256,7 @@ export function NewEpisodeWizard(props: NewEpisodeWizardProps) {
       </header>
       {exitAsked && (
         <p className={styles.warning}>
-          La puntata non è ancora salvata. Clicca di nuovo «← Puntate» per uscire comunque.
+          {saved ? 'Ci sono modifiche non salvate.' : 'La puntata non è ancora salvata.'} Clicca di nuovo «← Puntate» per uscire comunque.
         </p>
       )}
 
@@ -514,10 +516,10 @@ export function NewEpisodeWizard(props: NewEpisodeWizardProps) {
                 <strong>Personaggi e missioni:</strong> {cellSummary[0] ?? 'non ancora: torna al passo 5'}
               </li>
             </ul>
-            {savedId ? (
+            {saved && savedNow ? (
               <div className={styles.buttons}>
                 <p className={styles.ok}>Puntata salvata nella libreria.</p>
-                <button className={styles.primary} onClick={() => episode && props.onOpenInEditor(savedId, episode)}>
+                <button className={styles.primary} onClick={() => episode && props.onOpenInEditor(saved.id, episode)}>
                   Apri nell'editor
                 </button>
                 <button onClick={props.onClose}>Torna alle puntate</button>
@@ -525,8 +527,11 @@ export function NewEpisodeWizard(props: NewEpisodeWizardProps) {
             ) : (
               <div className={styles.buttons}>
                 <button className={styles.primary} onClick={save} disabled={!episode}>
-                  Salva la puntata
+                  {saved ? 'Salva le modifiche' : 'Salva la puntata'}
                 </button>
+                {saved && episode && (
+                  <span className={styles.small}>La puntata è cambiata dopo il salvataggio.</span>
+                )}
                 {!episode && <span className={styles.small}>Serve almeno la mappa e «Randomizza» (passo 5).</span>}
               </div>
             )}

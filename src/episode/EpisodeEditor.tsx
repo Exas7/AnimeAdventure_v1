@@ -93,6 +93,8 @@ export function EpisodeEditor(props: EpisodeEditorProps) {
   const [panning, setPanning] = useState(false);
   const [message, setMessage] = useState<Message>(null);
   const [exitAsked, setExitAsked] = useState(false);
+  // What is written in the form of the open cell and not saved there yet (spec 097, 2.9).
+  const [unsavedCell, setUnsavedCell] = useState<CellContent | null>(null);
   const [preview, setPreview] = useState<{
     nodeId: string;
     content: CellContent;
@@ -142,15 +144,13 @@ export function EpisodeEditor(props: EpisodeEditorProps) {
     const { starters: _previous, ...rest } = episode;
     apply(areEmpty(next) ? rest : { ...rest, starters: next });
   };
-  const dirty = episode !== savedEpisode;
+  const dirty = episode !== savedEpisode || unsavedCell !== null;
   const issues = [...checkEpisode(content, known, map), ...checkMissions(content, known)];
   const mapIssues = checkMap(map);
   // Character cells left empty become passage cells in a game (D-023).
   const emptyCells = emptyCharacterCells(map, content);
   const nodeTypes = new Map(map.nodes.map((node) => [node.id, node.type]));
 
-  const latest = useRef({ history, preview, mode, mapSelection, catalog });
-  latest.current = { history, preview, mode, mapSelection, catalog };
 
   const apply = (next: Episode) => {
     setHistory((current) => commit(current, next));
@@ -159,7 +159,7 @@ export function EpisodeEditor(props: EpisodeEditorProps) {
   // Any change (an edit, undo or redo) asks again before leaving.
   useEffect(() => {
     setExitAsked(false);
-  }, [history]);
+  }, [history, unsavedCell]);
   const applyContent = (next: Content) => apply({ ...episode, content: next });
 
   /**
@@ -177,6 +177,47 @@ export function EpisodeEditor(props: EpisodeEditorProps) {
       setMessage({ kind: 'warning', text: droppedText(result.dropped, latest.current.catalog) });
     }
   };
+
+  /** Puts what is written in the form of a cell into the episode; returns the episode with it. */
+  const applyCell = (nodeId: string, cell: CellContent): Episode => {
+    const next = { ...content };
+    if (isEmptyCell(cell)) {
+      delete next[nodeId];
+    } else {
+      next[nodeId] = cell;
+    }
+    const changed = { ...episode, content: next };
+    apply(changed);
+    props.onTextsChange(rememberLines(texts, cell.lines));
+    return changed;
+  };
+
+  const saveCell = (nodeId: string, cell: CellContent) => {
+    applyCell(nodeId, cell);
+    setMessage({ kind: 'info', text: `Casella ${cellNumber(nodeId)} aggiornata.` });
+  };
+
+  // «Salva» and «Esporta file» take in what is still in the form of the open cell (spec 097, 2.9).
+  const withOpenCell = (): Episode => (single && unsavedCell ? applyCell(single, unsavedCell) : episode);
+
+  /** Before the form of the open cell goes away: what is written there stays in the episode (spec 098, 2.2). */
+  const keepOpenCell = () => {
+    if (single && unsavedCell) {
+      applyCell(single, unsavedCell);
+      setMessage({ kind: 'info', text: `Casella ${cellNumber(single)} aggiornata con quello che avevi scritto.` });
+    }
+  };
+
+  const selectCells = (nodeIds: string[]) => {
+    if (nodeIds.length !== 1 || nodeIds[0] !== single) {
+      keepOpenCell();
+    }
+    setSelected(nodeIds);
+  };
+
+  // What the listeners below read: always the values of the last render.
+  const latest = useRef({ history, preview, mode, mapSelection, catalog, keepOpenCell });
+  latest.current = { history, preview, mode, mapSelection, catalog, keepOpenCell };
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -211,6 +252,7 @@ export function EpisodeEditor(props: EpisodeEditorProps) {
         if (latest.current.preview) {
           setPreview(null);
         } else {
+          latest.current.keepOpenCell();
           setSelected([]);
           setMapSelection(NO_SELECTION);
           setPickingFor(null);
@@ -229,18 +271,6 @@ export function EpisodeEditor(props: EpisodeEditorProps) {
       window.removeEventListener('keyup', onKeyUp);
     };
   }, []);
-
-  const saveCell = (nodeId: string, cell: CellContent) => {
-    const next = { ...content };
-    if (isEmptyCell(cell)) {
-      delete next[nodeId];
-    } else {
-      next[nodeId] = cell;
-    }
-    applyContent(next);
-    props.onTextsChange(rememberLines(texts, cell.lines));
-    setMessage({ kind: 'info', text: `Casella ${cellNumber(nodeId)} aggiornata.` });
-  };
 
   // "Randomizza" (spec 022): character cells and shops among the selected cells.
   const randomizeSelected = () => {
@@ -296,7 +326,7 @@ export function EpisodeEditor(props: EpisodeEditorProps) {
   };
 
   const save = () => {
-    const toSave = episode;
+    const toSave = withOpenCell();
     props
       .onSave(withKeeperCopies(toSave))
       .then(() => {
@@ -355,6 +385,7 @@ export function EpisodeEditor(props: EpisodeEditorProps) {
             className={mode === 'map' ? mapStyles.active : undefined}
             aria-pressed={mode === 'map'}
             onClick={() => {
+              keepOpenCell();
               setMode('map');
               setPreview(null);
             }}
@@ -365,6 +396,7 @@ export function EpisodeEditor(props: EpisodeEditorProps) {
             className={mode === 'starters' ? mapStyles.active : undefined}
             aria-pressed={mode === 'starters'}
             onClick={() => {
+              keepOpenCell();
               setMode('starters');
               setPreview(null);
               setPickingFor(null);
@@ -457,10 +489,10 @@ export function EpisodeEditor(props: EpisodeEditorProps) {
             >
               Elenco
             </button>
-            <button onClick={() => setSelected(map.nodes.map((node) => node.id))}>
+            <button onClick={() => selectCells(map.nodes.map((node) => node.id))}>
               Tutte le caselle
             </button>
-            <button onClick={() => setSelected([])} disabled={visibleSelected.length === 0}>
+            <button onClick={() => selectCells([])} disabled={visibleSelected.length === 0}>
               Nessuna
             </button>
           </div>
@@ -469,7 +501,7 @@ export function EpisodeEditor(props: EpisodeEditorProps) {
           <button className={mapStyles.primary} onClick={save}>
             Salva{dirty ? ' *' : ''}
           </button>
-          <button onClick={() => props.onExport(withKeeperCopies(episode))}>Esporta file</button>
+          <button onClick={() => props.onExport(withKeeperCopies(withOpenCell()))}>Esporta file</button>
         </div>
       </header>
 
@@ -503,7 +535,7 @@ export function EpisodeEditor(props: EpisodeEditorProps) {
                 rows={missionRows(map, content, known, testItems)}
                 onRowClick={(nodeId) => {
                   // Back to the map with that cell open in the panel, ready to correct.
-                  setSelected([nodeId]);
+                  selectCells([nodeId]);
                   setListView(false);
                 }}
               />
@@ -517,7 +549,7 @@ export function EpisodeEditor(props: EpisodeEditorProps) {
               view={view}
               panning={panning}
               onViewChange={setView}
-              onSelect={setSelected}
+              onSelect={selectCells}
               multiSelect={multiSelect}
             />
           ) : (
@@ -673,6 +705,7 @@ export function EpisodeEditor(props: EpisodeEditorProps) {
                     suggestions={texts}
                     onSave={(cell) => saveCell(single, cell)}
                     onCancel={() => setSelected([])}
+                    onUnsaved={setUnsavedCell}
                     onPreview={(cell) => setPreview({ nodeId: single, content: cell, line: 0 })}
                   />
                 </section>

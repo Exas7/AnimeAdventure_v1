@@ -14,6 +14,7 @@ import {
   type WarningKind,
 } from '../engine';
 import { clearAutosave, saveAutosave } from '../storage/autosave';
+import { keepForRescue } from './rescue';
 import { openSyncChannel, type SyncChannel } from '../sync/channel';
 import { directorMessage, isShowing } from '../sync/directorMessage';
 import { DEFAULT_LAYOUT, type Overlay, type StreamLayout } from '../sync/liveView';
@@ -92,6 +93,7 @@ export function useGameSession(): GameSession {
 
   const setGame = useCallback((next: Game | null) => {
     gameRef.current = next;
+    keepForRescue(next);
     setGameState(next);
   }, []);
 
