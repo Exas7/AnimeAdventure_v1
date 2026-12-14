@@ -1,21 +1,28 @@
 .stream {
   display: flex;
-  flex-direction: column;
-  gap: 12px;
+  align-items: center;
+  justify-content: center;
   height: 100%;
-  padding: 12px;
   overflow: hidden;
+  container-type: size;
+}
+
+/*
+ * The map and the strip in one rectangle, as big as the window allows: the
+ * channel cuts it out in OBS (spec 101, D-116). What opens on the map stays
+ * inside the stage, exactly as big as the map.
+ */
+.box {
+  display: flex;
+  flex-direction: column;
+  width: min(100cqw, 100cqh * var(--ratio));
+  height: min(100cqh, 100cqw / var(--ratio));
+  container-type: size;
 }
 
 .stage {
   flex: 1;
   min-height: 0;
-}
-
-.panels {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
 }
 
 .waiting {

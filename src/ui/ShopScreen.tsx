@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { shopListing, type GameContext, type GameState } from '../engine';
 import { Frame } from '../theme/Frame';
 import { CloseButton } from './CloseButton';
+import { Coin } from './Coin';
 import { NumberField } from './NumberField';
 import { ownImage } from './characterImages';
 import { itemImage } from './itemImages';
@@ -148,7 +149,8 @@ interface PriceProps {
 function Price({ value, label, onChange }: PriceProps) {
   return (
     <span className={styles.price}>
-      {onChange ? <NumberField value={value} label={label} onCommit={onChange} /> : value} monete
+      <Coin />
+      {onChange ? <NumberField value={value} label={label} onCommit={onChange} /> : value}
     </span>
   );
 }

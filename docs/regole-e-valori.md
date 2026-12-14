@@ -172,7 +172,7 @@ mappe.
 | Catene sulle strade grigie | 6,0 | 6,0 | 7,0 |
 | Personaggi messi sulla mappa per la missione di un altro | 3,5 | 3,7 | 3,7 |
 | Caselle che danno il loro personaggio | 78% | 78% | 78% |
-| Monete in palio nelle missioni | 24.500$ | 24.700$ | 26.200$ |
+| Monete in palio nelle missioni | 24.600$ | 24.700$ | 26.200$ |
 | Puntate con un ospite fra i personaggi della storia | 95% | 98% | 98% |
 | Ospiti che tengono un negozio | 0,7 | 0,8 | 0,7 |
 

@@ -7,6 +7,8 @@ import {
   type ItemDefinition,
 } from '../engine';
 
+import type { StreamLayout } from './streamLayout';
+
 /** Screen shown in the foreground on both windows. */
 export type Overlay =
   // `line`: the line shown in the balloon (D-031); `answer`: the quiz
@@ -14,13 +16,6 @@ export type Overlay =
   | { kind: 'challenge'; nodeId: string; line: number; answer?: number }
   | { kind: 'showdown' }
   | { kind: 'shop'; nodeId: string };
-
-export interface StreamLayout {
-  /** Player panels on the stream: below the map, or hidden if the channel uses its own. */
-  playerPanels: 'below' | 'hidden';
-}
-
-export const DEFAULT_LAYOUT: StreamLayout = { playerPanels: 'below' };
 
 /** Everything the stream window needs to draw, sent by the director window (D-010). */
 export interface LiveView {

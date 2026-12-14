@@ -35,6 +35,26 @@ export function isSavedAs(saved: SavedSteps | null, now: WizardSteps): boolean {
   );
 }
 
+/**
+ * The content after a special shopkeeper was changed in the library while
+ * the episode is being made (spec 099, 2.4): the new version keeps the shop,
+ * or nobody once deleted. The same content when that one kept no shop.
+ */
+export function withKeeperChanged(content: Content, oldId: string, newId: string | null): Content {
+  if (!Object.values(content).some((cell) => cell.characterId === oldId)) {
+    return content;
+  }
+  return Object.fromEntries(
+    Object.entries(content).map(([nodeId, cell]) => {
+      if (cell.characterId !== oldId) {
+        return [nodeId, cell];
+      }
+      const { characterId: _old, ...rest } = cell;
+      return [nodeId, newId === null ? rest : { ...rest, characterId: newId }];
+    }),
+  );
+}
+
 export type LibraryId = 'characters' | 'powers' | 'keepers' | 'missions' | 'questions';
 
 /** One line of "Prima di cominciare": ready, or what is missing and what it means. */

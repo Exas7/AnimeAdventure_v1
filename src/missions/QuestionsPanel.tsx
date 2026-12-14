@@ -2,7 +2,14 @@ import { useRef, useState } from 'react';
 import type { Character } from '../engine';
 import screenStyles from '../director/Screens.module.css';
 import { InfoButton } from '../ui/InfoButton';
-import { newCatalogId, QUESTION_LEVELS, questionCount, type QuestionEntry, type QuestionLevel } from './catalog';
+import {
+  newCatalogId,
+  QUESTION_LEVELS,
+  questionCount,
+  withoutBlankAnswers,
+  type QuestionEntry,
+  type QuestionLevel,
+} from './catalog';
 import styles from './CatalogPanels.module.css';
 
 interface QuestionsPanelProps {
@@ -39,11 +46,10 @@ export function QuestionsPanel({ questions, characters, onChange, onExport, onIm
     if (!draft) {
       return;
     }
-    const answers = draft.answers.map((answer) => answer.trim()).filter(Boolean);
     const clean = {
       question: draft.question.trim(),
-      answers,
-      correct: Math.min(draft.correct, answers.length - 1),
+      // «Salva» is off while the right answer is blank.
+      ...withoutBlankAnswers(draft.answers, draft.correct),
       ...(draft.level ? { level: draft.level } : {}),
       // Who asks it is written in the file only, and stays (spec 074, 2.2).
       ...(draft.giverId ? { giverId: draft.giverId } : {}),

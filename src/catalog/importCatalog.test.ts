@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseCsv } from './csv';
+import { NOT_UTF8, parseCsv } from './csv';
 // A copy of the list as it was at spec 022: 165 characters, without the
 // columns «cattivo» and «persona». The list in docs/ has grown since.
 import oldFormatTable from './fixtures/personaggi-formato-vecchio.csv?raw';
@@ -35,6 +35,15 @@ describe('CSV reading (spec 005, criteria 1-2)', () => {
 
   it('ignores the byte order mark that Excel writes', () => {
     expect(parseCsv('﻿nome;prezzo\nGoku;100')[0]).toEqual(['nome', 'prezzo']);
+  });
+});
+
+describe('a file that is not UTF-8 (spec 099, criterion 8)', () => {
+  it('Excel\'s plain "CSV" is refused, with how to save it', () => {
+    // As the browser reads it: the accents of Windows-1252 are not valid UTF-8.
+    const bytes = Uint8Array.from('nome;possibile starter\nKrilin;sì\n', (char) => char.charCodeAt(0));
+    expect(errorsOf(new TextDecoder().decode(bytes))).toEqual([NOT_UTF8]);
+    expect(imported('nome;possibile starter\nKrilin;sì\n').catalog[0]?.possibleStarter).toBe(true);
   });
 });
 

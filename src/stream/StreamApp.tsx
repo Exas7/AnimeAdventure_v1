@@ -1,18 +1,19 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type CSSProperties } from 'react';
 import type { BattleView } from '../battle/playback';
 import { BattleScreen } from '../battle/stream/BattleScreen';
-import { missionsOf, PLAYER_IDS } from '../engine';
 import { openSyncChannel } from '../sync/channel';
 import type { LiveView } from '../sync/liveView';
 import { requestViewMessage } from '../sync/messages';
 import type { StarterChoiceView } from '../starters/starterChoice';
+import { boardSize } from '../ui/boardModel';
 import { CrashGuard } from '../ui/CrashGuard';
-import { PlayerPanel } from '../ui/PlayerPanel';
 import { Stage } from '../ui/Stage';
 import { StarterChoiceScreen } from '../ui/StarterChoiceScreen';
+import { PlayerStrip } from './PlayerStrip';
+import { boxRatio } from './stripModel';
 import styles from './StreamApp.module.css';
 
-/** The window captured by OBS: board and panels only, no menus (D-005). */
+/** The window captured by OBS: the board with what opens on it and the players' strip, no menus (D-005, D-116). */
 export function StreamApp() {
   const [view, setView] = useState<LiveView | null>(null);
   // The starter choice scene (spec 025, 2.4): while the director has it open, it takes the whole window.
@@ -85,33 +86,25 @@ function StreamScreen({ view, choice, battle, heardFromDirector }: StreamScreenP
     );
   }
 
+  const size = boardSize(view.map);
+  const ratio = boxRatio(size.width / size.height, view.layout);
   return (
     <div className={styles.stream}>
-      <div className={styles.stage}>
-        <Stage
-          map={view.map}
-          catalog={view.catalog}
-          items={view.items}
-          state={view.state}
-          overlay={view.overlay}
-          highlighted={view.highlight ? new Set(view.highlight) : undefined}
-        />
-      </div>
-      {view.layout.playerPanels === 'below' && (
-        <div className={styles.panels}>
-          {PLAYER_IDS.map((playerId) => (
-            <PlayerPanel
-              key={playerId}
-              playerId={playerId}
-              player={view.state.players[playerId]}
-              catalog={view.catalog}
-              items={view.items}
-              isCurrent={view.state.currentPlayer === playerId}
-              missions={missionsOf(view.state, playerId, view.catalog)}
-            />
-          ))}
+      <div className={styles.box} style={{ '--ratio': ratio } as CSSProperties}>
+        <div className={styles.stage}>
+          <Stage
+            map={view.map}
+            catalog={view.catalog}
+            items={view.items}
+            state={view.state}
+            overlay={view.overlay}
+            highlighted={view.highlight ? new Set(view.highlight) : undefined}
+          />
         </div>
-      )}
+        {view.layout !== 'none' && (
+          <PlayerStrip kind={view.layout} state={view.state} catalog={view.catalog} items={view.items} />
+        )}
+      </div>
     </div>
   );
 }

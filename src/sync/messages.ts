@@ -1,6 +1,7 @@
 import type { BattleView } from '../battle/playback';
 import { looksLikeStarterChoiceView, type StarterChoiceView } from '../starters/starterChoice';
 import type { LiveView } from './liveView';
+import { parseStreamLayout } from './streamLayout';
 
 export const SYNC_CHANNEL_NAME = 'arkanite-sync';
 
@@ -41,8 +42,12 @@ export function parseSyncMessage(data: unknown): SyncMessage | null {
   if (data.type === 'requestView') {
     return requestViewMessage();
   }
-  if (data.type === 'view' && (data.view === null || looksLikeLiveView(data.view))) {
-    return viewMessage(data.view);
+  if (data.type === 'view' && data.view === null) {
+    return viewMessage(null);
+  }
+  if (data.type === 'view' && looksLikeLiveView(data.view)) {
+    // A director opened before an update sends a layout this stream does not know: the game is shown all the same.
+    return viewMessage({ ...data.view, layout: parseStreamLayout(data.view.layout) });
   }
   if (data.type === 'starterChoice' && looksLikeStarterChoiceView(data.choice)) {
     return starterChoiceMessage(data.choice);
@@ -57,19 +62,19 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-function looksLikeLiveView(value: unknown): value is LiveView {
+/** All but the layout, which has its own check. */
+function looksLikeLiveView(value: unknown): value is Omit<LiveView, 'layout'> & { layout?: unknown } {
   if (!isRecord(value)) {
     return false;
   }
-  const { map, catalog, state, layout } = value;
+  const { map, catalog, state } = value;
   return (
     isRecord(map) &&
     Array.isArray(map.nodes) &&
     Array.isArray(map.edges) &&
     Array.isArray(catalog) &&
     isRecord(state) &&
-    isRecord(state.players) &&
-    isRecord(layout)
+    isRecord(state.players)
   );
 }
 

@@ -70,6 +70,21 @@ export function questionCount(questions: QuestionEntry[]): string {
     .join(', ')}.`;
 }
 
+/**
+ * The answers really written, and the place of the right one among them
+ * (spec 099, 2.9); -1 when the right one is blank.
+ */
+export function withoutBlankAnswers(
+  answers: readonly string[],
+  correct: number,
+): { answers: string[]; correct: number } {
+  const written = answers.map((answer) => answer.trim());
+  return {
+    answers: written.filter(Boolean),
+    correct: written[correct] ? written.slice(0, correct).filter(Boolean).length : -1,
+  };
+}
+
 export function newCatalogId(): string {
   return crypto.randomUUID();
 }

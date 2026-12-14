@@ -2,7 +2,13 @@ import { useCallback, useEffect, useState } from 'react';
 import { testItems, type Character } from '../engine';
 import { downloadCsv, downloadEpisode } from '../director/fileIO';
 import type { CatalogMission, QuestionEntry } from '../missions/catalog';
-import { catalogFromCsv, catalogToCsv, questionsFromCsv, questionsToCsv } from '../missions/catalogCsv';
+import {
+  catalogFromCsv,
+  catalogToCsv,
+  questionsFromCsv,
+  questionsToCsv,
+  type CsvImport,
+} from '../missions/catalogCsv';
 import { MissionsPanel } from '../missions/MissionsPanel';
 import { QuestionsPanel } from '../missions/QuestionsPanel';
 import {
@@ -25,7 +31,7 @@ import {
   saveSpecialKeeper,
 } from '../storage/keeperStore';
 import { listMaps } from '../storage/mapLibrary';
-import { listIncludedMaps, loadAnyMap } from '../included/includedMaps';
+import { includedMapsMessage, listIncludedMaps, loadAnyMap } from '../included/includedMaps';
 import {
   deleteReadyPower,
   listReadyPowers,
@@ -55,8 +61,8 @@ interface EpisodesSectionProps {
 }
 
 interface Editing {
-  /** Library id; null until the first save of a new episode. */
-  id: string | null;
+  /** Library id; a new episode has its own from the start, so a double click on «Salva» makes one (spec 099, 2.5). */
+  id: string;
   episode: Episode;
   /** Changes on every opening, so the editor starts fresh. */
   session: number;
@@ -133,7 +139,7 @@ export function EpisodesSection({ catalog, onBack, showError }: EpisodesSectionP
     if (result.entries.length > 0) {
       changeMissions(result.entries);
     }
-    return importReport('missioni', result.entries.length, result.skipped);
+    return importReport('missioni', result);
   };
 
   const importQuestions = async (file: File): Promise<string[]> => {
@@ -141,7 +147,7 @@ export function EpisodesSection({ catalog, onBack, showError }: EpisodesSectionP
     if (result.entries.length > 0) {
       changeQuestions(result.entries);
     }
-    return importReport('domande', result.entries.length, result.skipped);
+    return importReport('domande', result);
   };
 
   const addPower = (draft: ReadyPowerDraft) => {
@@ -184,21 +190,25 @@ export function EpisodesSection({ catalog, onBack, showError }: EpisodesSectionP
   };
 
   // Editing makes a new version: episodes already saved keep the old one (spec 022).
-  const editKeeper = (keeper: Character, name: string, file: File | null) => {
+  const editKeeper = (keeper: Character, name: string, file: File | null): Promise<Character | null> =>
     (file ? picture(file) : Promise.resolve(keeper.imageData ?? ''))
       .then(async (image) => {
-        await saveSpecialKeeper(makeSpecialKeeper(newSpecialKeeperId(), name, image));
+        const next = makeSpecialKeeper(newSpecialKeeperId(), name, image);
+        await saveSpecialKeeper(next);
         await deleteSpecialKeeper(keeper.id);
+        refreshKeepers();
+        return next;
       })
-      .then(refreshKeepers)
-      .catch((cause: unknown) => showError(`Negoziante non modificato. ${describeError(cause)}`));
-  };
+      .catch((cause: unknown) => {
+        showError(`Negoziante non modificato. ${describeError(cause)}`);
+        return null;
+      });
 
   useEffect(() => {
     Promise.all([listMaps(), listIncludedMaps()])
       .then(([list, included]) => {
         if (included.errors.length > 0) {
-          showError(`Mappe base non lette: ${included.errors.join(' ')}`);
+          showError(includedMapsMessage(included.errors));
         }
         // The host's maps first, the base maps last (spec 033, 2.2).
         setMaps([
@@ -215,7 +225,7 @@ export function EpisodesSection({ catalog, onBack, showError }: EpisodesSectionP
   }, [showError]);
 
   const open = (id: string | null, episode: Episode) =>
-    setEditing({ id, episode, session: Date.now() });
+    setEditing({ id: id ?? newEpisodeId(), episode, session: Date.now() });
 
   const changeTexts = (next: TextLibrary) => {
     setTexts(next);
@@ -238,9 +248,7 @@ export function EpisodesSection({ catalog, onBack, showError }: EpisodesSectionP
         onTextsChange={changeTexts}
         onExport={downloadEpisode}
         onSave={async (episode) => {
-          const id = editing.id ?? newEpisodeId();
-          await saveEpisode(id, episode);
-          setEditing((current) => (current ? { ...current, id } : current));
+          await saveEpisode(editing.id, episode);
         }}
         onExit={() => {
           setEditing(null);
@@ -258,11 +266,16 @@ export function EpisodesSection({ catalog, onBack, showError }: EpisodesSectionP
       .catch((cause: unknown) => showError(`Impossibile aprire la puntata: ${describeError(cause)}`));
   };
 
-  const deleteKeeper = (id: string) => {
+  const deleteKeeper = (id: string): Promise<boolean> =>
     deleteSpecialKeeper(id)
-      .then(refreshKeepers)
-      .catch((cause: unknown) => showError(`Impossibile eliminare il negoziante: ${describeError(cause)}`));
-  };
+      .then(() => {
+        refreshKeepers();
+        return true;
+      })
+      .catch((cause: unknown) => {
+        showError(`Impossibile eliminare il negoziante: ${describeError(cause)}`);
+        return false;
+      });
 
   if (creating) {
     return (
@@ -417,7 +430,11 @@ export function EpisodesSection({ catalog, onBack, showError }: EpisodesSectionP
 }
 
 /** "142 missioni importate. 3 righe saltate: …", or why nothing changed. */
-function importReport(what: string, imported: number, skipped: string[]): string[] {
+function importReport(what: string, { entries, skipped, refused }: CsvImport<unknown>): string[] {
+  const imported = entries.length;
+  if (refused) {
+    return [`${refused} Le ${what} restano quelle di prima.`];
+  }
   const head =
     imported > 0
       ? `${imported} ${what} importate: prendono il posto di quelle di prima.`

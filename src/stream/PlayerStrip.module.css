@@ -1,0 +1,251 @@
+/*
+ * The players under the map (spec 101). Every measure is in em, and the map is
+ * always 78em wide (STRIP_WIDTH): the strip grows and shrinks with the map.
+ */
+.strip {
+  display: grid;
+  flex: none;
+  grid-template-columns: 1fr 1fr;
+  font-size: calc(100cqw / 78);
+}
+
+.part {
+  --player: var(--p1);
+  --slot: 3.5em;
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  min-width: 0;
+  padding: 0 0.7em;
+  overflow: hidden;
+  border: 0.19em solid color-mix(in srgb, var(--player) 40%, var(--border));
+  background: var(--panel);
+}
+
+.p2 {
+  --player: var(--p2);
+}
+
+.current {
+  border-color: var(--player);
+  box-shadow: inset 0 0 1.1em color-mix(in srgb, var(--player) 35%, transparent);
+}
+
+.full .part {
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: space-between;
+  gap: 0;
+  padding: 0.45em 0.7em;
+}
+
+.reduced .part {
+  --slot: 2.3em;
+}
+
+.mini .part {
+  --slot: 2.5em;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  min-width: 0;
+}
+
+.name {
+  min-width: 2em;
+  overflow: hidden;
+  color: var(--player);
+  font-family: var(--font-team);
+  font-size: 1.5em;
+  line-height: 1.15;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* In one row a long name is the only thing that shrinks: coins and items are always whole. */
+.reduced .name,
+.mini .name {
+  flex: 0 1 auto;
+}
+
+.turn,
+.skip {
+  flex: none;
+  padding: 0.1em 0.65em;
+  border-radius: 999px;
+  background: var(--player);
+  color: #000000;
+  font-size: 0.9em;
+  font-weight: 800;
+}
+
+.skip {
+  background: var(--danger);
+  color: #ffffff;
+}
+
+.coins {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 0.2em;
+  color: #ffd84a;
+  font-family: var(--font-display);
+  font-size: 2.2em;
+  letter-spacing: 0.03em;
+  line-height: 1;
+  text-shadow: 0 0.06em 0 var(--ink);
+}
+
+.full .coins {
+  margin-left: auto;
+}
+
+.reduced .coins {
+  font-size: 1.8em;
+}
+
+.mini .coins {
+  font-size: 2em;
+}
+
+.team,
+.items {
+  display: flex;
+  align-items: center;
+  gap: 0.35em;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.team {
+  flex: none;
+}
+
+.items {
+  flex: none;
+  padding-left: 0.6em;
+  border-left: 0.12em solid var(--border);
+}
+
+.slot,
+.empty {
+  position: relative;
+  flex: none;
+  width: var(--slot);
+  height: var(--slot);
+  border-radius: 0.45em;
+}
+
+.slot {
+  overflow: hidden;
+  border: 0.12em solid color-mix(in srgb, var(--player) 70%, var(--ink));
+  background: #ffffff;
+}
+
+.slot > div {
+  font-size: 0.6em;
+}
+
+.empty {
+  border: 0.12em dashed var(--border);
+}
+
+.star {
+  position: absolute;
+  top: -0.1em;
+  left: 0.05em;
+  color: var(--accent);
+  font-size: 1.1em;
+  line-height: 1;
+  text-shadow:
+    0 0 0.15em #000000,
+    0 0 0.15em #000000;
+}
+
+.item,
+.itemName,
+.more {
+  flex: none;
+  width: calc(var(--slot) * 0.86);
+  height: calc(var(--slot) * 0.86);
+}
+
+.item {
+  object-fit: contain;
+  filter: drop-shadow(0 0.06em 0.12em #000000);
+}
+
+.itemName,
+.more {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: 0.45em;
+  background: var(--panel-raised);
+  font-weight: 700;
+}
+
+.itemName {
+  /* The box stays as big as a picture, whatever the size of the letters. */
+  width: calc(var(--slot) * 0.86 / 0.55);
+  height: calc(var(--slot) * 0.86 / 0.55);
+  font-size: 0.55em;
+  line-height: 1.05;
+  text-align: center;
+}
+
+.uses {
+  flex: none;
+  margin-left: auto;
+  color: var(--accent);
+  font-size: 1.2em;
+  font-weight: 800;
+}
+
+.chip {
+  display: inline-flex;
+  flex: 0 1 auto;
+  gap: 0.4em;
+  min-width: 0;
+  padding: 0.12em 0.6em;
+  border-radius: 0.45em;
+  background: var(--panel-raised);
+  font-size: 0.95em;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.power {
+  flex-shrink: 0;
+  max-width: 60%;
+}
+
+.spent {
+  opacity: 0.5;
+}
+
+.dots {
+  color: var(--accent);
+  letter-spacing: 0.1em;
+}
+
+.bonus {
+  flex-shrink: 0;
+  max-width: 60%;
+  box-shadow: inset 0.2em 0 0 #35c46a;
+}
+
+.mission {
+  box-shadow: inset 0.2em 0 0 var(--accent);
+}

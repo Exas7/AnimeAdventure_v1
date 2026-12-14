@@ -116,6 +116,17 @@ describe('guides on the missions (spec 026, criterion 10)', () => {
   });
 });
 
+describe('a companion with nowhere to go (spec 099, criterion 2)', () => {
+  it('«Accompagnami da» towards a character who is not on the board is said', () => {
+    const catalog = [character('karin'), character('goku', 'A')];
+    const mission = { type: 'escort' as const, targetId: 'goku', reward: { coins: 400 } };
+    expect(checkMissions({ n3: { characterId: 'karin', mission } }, catalog).map((issue) => issue.message)).toEqual([
+      "Missioni con l'obiettivo fuori dal tabellone: KARIN (#3) → GOKU.",
+    ]);
+    expect(checkMissions({ n3: { characterId: 'karin', mission }, n4: { characterId: 'goku' } }, catalog)).toEqual([]);
+  });
+});
+
 describe('empty character cells (spec 013, criterion 3)', () => {
   it('are listed, and become passage cells when a game starts; the others stay', () => {
     const map = lineMap();

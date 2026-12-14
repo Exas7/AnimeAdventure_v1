@@ -1,5 +1,5 @@
 import type { Character, FightMove, FightSheet } from '../engine';
-import { parseCsv } from './csv';
+import { isNotUtf8, NOT_UTF8, parseCsv } from './csv';
 
 export interface CatalogSummary {
   count: number;
@@ -77,6 +77,9 @@ const YES = new Set(['si', 'x', 'yes', 'true', '1']);
  * the errors say what and where (spec 005).
  */
 export function importCatalog(text: string): CatalogImport {
+  if (isNotUtf8(text)) {
+    return { ok: false, errors: [NOT_UTF8] };
+  }
   const rows = parseCsv(text);
   const header = rows[0];
   if (!header || rows.every((row) => isBlank(row))) {

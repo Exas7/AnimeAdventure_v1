@@ -114,6 +114,9 @@
 }
 
 .price {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3em;
   font-weight: 700;
   white-space: nowrap;
 }

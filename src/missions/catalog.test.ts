@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { NOT_UTF8 } from '../catalog/csv';
 import { testItems, type Character } from '../engine';
 import {
   fillLines,
@@ -7,6 +8,7 @@ import {
   looksLikeCatalogMission,
   looksLikeQuestion,
   questionCount,
+  withoutBlankAnswers,
   type CatalogMission,
   type QuestionEntry,
 } from './catalog';
@@ -154,6 +156,32 @@ describe('the quiz questions as a file for Excel (spec 027, 2.3)', () => {
   it('a question without enough answers or with a wrong letter is left out', () => {
     const text = ['domanda;A;B;C;D;giusta', 'Chi?;Uno;Due;;;A', 'Cosa?;Uno;Due;Tre;;D'].join('\n');
     expect(questionsFromCsv(text).skipped).toHaveLength(2);
+  });
+});
+
+describe('lists with accents lost, and blank answers (spec 099, criteria 8 and 9)', () => {
+  const plainCsv = (text: string) => new TextDecoder().decode(Uint8Array.from(text, (char) => char.charCodeAt(0)));
+
+  it('missions and questions not in UTF-8 are refused whole', () => {
+    const missions = catalogFromCsv(plainCsv('chi;tipo;recluta\nKrilin;combattimento;sì'), characters, testItems);
+    expect(missions).toEqual({ entries: [], skipped: [], refused: NOT_UTF8 });
+    const asked = questionsFromCsv(plainCsv('domanda;A;B;C;D;giusta\nChi è?;Uno;Due;Tre;;A'));
+    expect(asked).toEqual({ entries: [], skipped: [], refused: NOT_UTF8 });
+  });
+
+  it('a blank answer before the right one does not move it', () => {
+    const text = 'domanda;A;B;C;D;giusta\nChi?;Goku;;Vegeta;Piccolo;C\nCosa?;Uno;;Due;Tre;B';
+    const { entries, skipped } = questionsFromCsv(text);
+    expect(entries.map(({ answers, correct }) => ({ answers, correct }))).toEqual([
+      { answers: ['Goku', 'Vegeta', 'Piccolo'], correct: 1 },
+    ]);
+    // The right answer itself is blank: the row is left out.
+    expect(skipped).toHaveLength(1);
+    expect(withoutBlankAnswers(['Goku', ' ', 'Vegeta', 'Piccolo'], 2)).toEqual({
+      answers: ['Goku', 'Vegeta', 'Piccolo'],
+      correct: 1,
+    });
+    expect(withoutBlankAnswers(['Goku', 'Gohan', 'Vegeta', ''], 0).correct).toBe(0);
   });
 });
 

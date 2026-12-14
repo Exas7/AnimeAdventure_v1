@@ -1,5 +1,5 @@
 import type { GameState } from '../engine';
-import type { StreamLayout } from '../sync/liveView';
+import { STREAM_LAYOUTS, type StreamLayout } from '../sync/streamLayout';
 import styles from './Toolbar.module.css';
 
 interface ToolbarProps {
@@ -102,18 +102,22 @@ export function Toolbar(props: ToolbarProps) {
       </button>
 
       <label className={styles.layout}>
-        Pannelli sullo stream
+        Layout dello stream
         <select
-          value={props.layout.playerPanels}
-          onChange={(event) =>
-            props.onLayoutChange({
-              ...props.layout,
-              playerPanels: event.target.value === 'hidden' ? 'hidden' : 'below',
-            })
-          }
+          value={props.layout}
+          title={STREAM_LAYOUTS.find((layout) => layout.id === props.layout)?.description}
+          onChange={(event) => {
+            const chosen = STREAM_LAYOUTS.find((layout) => layout.id === event.target.value);
+            if (chosen) {
+              props.onLayoutChange(chosen.id);
+            }
+          }}
         >
-          <option value="below">sotto la mappa</option>
-          <option value="hidden">nascosti</option>
+          {STREAM_LAYOUTS.map((layout) => (
+            <option key={layout.id} value={layout.id}>
+              {layout.name}
+            </option>
+          ))}
         </select>
       </label>
 

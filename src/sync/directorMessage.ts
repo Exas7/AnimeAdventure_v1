@@ -1,7 +1,8 @@
 import type { BattleView } from '../battle/playback';
 import type { Game } from '../engine';
 import type { StarterChoiceView } from '../starters/starterChoice';
-import { buildLiveView, type Overlay, type StreamLayout } from './liveView';
+import { buildLiveView, type Overlay } from './liveView';
+import type { StreamLayout } from './streamLayout';
 import { battleMessage, starterChoiceMessage, viewMessage, type SyncMessage } from './messages';
 
 export interface DirectorShows {

@@ -240,6 +240,10 @@ che hai.
   missioni scelti da te.
 - **Editor delle mappe**: per disegnare mappe nuove sugli sfondi.
 - **Apri stream** (in regia): apre la finestra per gli spettatori.
+- **Layout dello stream** (in regia): cosa si vede sotto la mappa. Intero,
+  Ridotto e Mini mostrano sempre monete e oggetti dei due giocatori; «Solo
+  mappa» lascia il posto alle grafiche del canale.
+- **Temi** (nel menu iniziale): colori, cornici, simbolo e bordo del menu.
 - **Scorciatoie dal PC** (partita PvP / PvIA e regia): la barra
   spaziatrice due volte di seguito è «Fine turno»; nella finestra «Tocca a
   G2», una pressione preme «Inizia il turno».

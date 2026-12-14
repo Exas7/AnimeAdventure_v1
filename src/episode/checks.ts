@@ -1,4 +1,4 @@
-import { cellMission, cellNumber, personOf, type Character, type GameMap } from '../engine';
+import { cellMission, cellNumber, personOf, type Character, type GameMap, type Mission } from '../engine';
 import type { Content } from './fill';
 
 export interface EpisodeIssue {
@@ -76,10 +76,14 @@ export function checkEpisode(content: Content, catalog: Character[], map?: GameM
   return issues;
 }
 
+/** The missions that end at another character's cell. */
+const NEEDS_TARGET_ON_BOARD: readonly Mission['type'][] = ['goTo', 'defeat', 'escort'];
+
 /**
- * Guides on the missions (spec 026, 2.2), never blocking: "Vai da" and
- * "Batti" towards a character who is not on the board; "Porta" a character
- * who is neither on the board nor for sale; a reward who is on the board too.
+ * Guides on the missions (spec 026, 2.2), never blocking: "Vai da", "Batti"
+ * and "Accompagnami da" (spec 099, 2.2) towards a character who is not on the
+ * board; "Porta" a character who is neither on the board nor for sale; a
+ * reward who is on the board too.
  */
 export function checkMissions(content: Content, catalog: Character[]): EpisodeIssue[] {
   const name = (id: string) => catalog.find((character) => character.id === id)?.name ?? id;
@@ -97,7 +101,7 @@ export function checkMissions(content: Content, catalog: Character[]): EpisodeIs
     }
     const giver = `${cell.characterId ? name(cell.characterId) : 'Casella'} (${cellNumber(nodeId)})`;
     const target = mission.targetId;
-    if ((mission.type === 'goTo' || mission.type === 'defeat') && target && !onBoard.has(target)) {
+    if (NEEDS_TARGET_ON_BOARD.includes(mission.type) && target && !onBoard.has(target)) {
       missing.push(`${giver} → ${name(target)}`);
     }
     if (mission.type === 'bring' && target && !onBoard.has(target) && !forSale.has(target)) {

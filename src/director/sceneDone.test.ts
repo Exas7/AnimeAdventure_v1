@@ -1,12 +1,31 @@
 import { describe, expect, it } from 'vitest';
 import { act, createGame, redo, testSetup, undoKeepingRedo, type Game, type GameAction } from '../engine';
-import { doneInScene, sceneStart, type SceneStart } from './sceneDone';
+import { answerLoses, doneInScene, sceneStart, type SceneStart } from './sceneDone';
 
 const reward = (nodeId: string): GameAction => ({ type: 'completeMission', nodeId, player: 'p1' });
 const accept = (nodeId: string): GameAction => ({ type: 'acceptMission', nodeId, player: 'p1' });
 
 /** The scene of a cell opened now. */
 const open = (game: Game, nodeId: string): SceneStart | null => sceneStart(null, nodeId, game.history.length);
+
+describe('the answer that loses a quiz (D-090; spec 099, criterion 11)', () => {
+  const fresh = { rewarded: false, alreadyLost: false };
+
+  it('the first one, when wrong', () => {
+    expect(answerLoses(2, undefined, 1, fresh)).toBe(true);
+    expect(answerLoses(1, undefined, 1, fresh)).toBe(false);
+    // Lost there before, and tried again with the power.
+    expect(answerLoses(2, undefined, 1, { rewarded: false, alreadyLost: true })).toBe(true);
+  });
+
+  it('a right one corrected to wrong, once, and not after the reward', () => {
+    expect(answerLoses(2, 1, 1, fresh)).toBe(true);
+    expect(answerLoses(0, 2, 1, { rewarded: false, alreadyLost: true })).toBe(false);
+    expect(answerLoses(2, 1, 1, { rewarded: false, alreadyLost: true })).toBe(false);
+    expect(answerLoses(2, 1, 1, { rewarded: true, alreadyLost: false })).toBe(false);
+    expect(answerLoses(1, 2, 1, fresh)).toBe(false);
+  });
+});
 
 describe('what was already done in the scene (spec 097, 2.3 and criterion 3)', () => {
   it('the reward counts once given in this scene, for that cell only', () => {

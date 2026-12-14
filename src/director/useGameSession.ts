@@ -17,7 +17,8 @@ import { clearAutosave, saveAutosave } from '../storage/autosave';
 import { keepForRescue } from './rescue';
 import { openSyncChannel, type SyncChannel } from '../sync/channel';
 import { directorMessage, isShowing } from '../sync/directorMessage';
-import { DEFAULT_LAYOUT, type Overlay, type StreamLayout } from '../sync/liveView';
+import type { Overlay } from '../sync/liveView';
+import { readStreamLayout, writeStreamLayout, type StreamLayout } from '../sync/streamLayout';
 import type { BattleView } from '../battle/playback';
 import type { StarterChoiceView } from '../starters/starterChoice';
 import { describeError } from '../describeError';
@@ -50,6 +51,8 @@ export interface GameSession {
    * The stream shows that no game is in progress.
    */
   discard(): Promise<void>;
+  /** The game is over: it stays on screen, but a reload no longer offers it (spec 052, 2.9). */
+  finish(): void;
   setOverlay(overlay: Overlay | null): void;
   setLayout(layout: StreamLayout): void;
   /**
@@ -76,7 +79,7 @@ export interface GameSession {
 export function useGameSession(): GameSession {
   const [game, setGameState] = useState<Game | null>(null);
   const [overlay, setOverlay] = useState<Overlay | null>(null);
-  const [layout, setLayout] = useState<StreamLayout>(DEFAULT_LAYOUT);
+  const [layout, setLayout] = useState<StreamLayout>(() => readStreamLayout());
   const [starterChoice, setStarterChoice] = useState<StarterChoiceView | null>(null);
   const [battle, setBattle] = useState<BattleView | null>(null);
   const [highlight, setHighlight] = useState<string[] | null>(null);
@@ -90,6 +93,12 @@ export function useGameSession(): GameSession {
   const redoRef = useRef<HistoryEntry[]>([]);
   const viewRef = useRef({ game, overlay, layout, starterChoice, battle, highlight });
   viewRef.current = { game, overlay, layout, starterChoice, battle, highlight };
+
+  // Remembered in Chrome with the other preferences (spec 101, 2.3).
+  const chooseLayout = useCallback((next: StreamLayout) => {
+    writeStreamLayout(next);
+    setLayout(next);
+  }, []);
 
   const setGame = useCallback((next: Game | null) => {
     gameRef.current = next;
@@ -145,8 +154,19 @@ export function useGameSession(): GameSession {
     }
   }, [setGame, setRedo]);
 
+  // The game is over: still on screen, but no longer in the automatic save (spec 099, 2.12).
+  const finishedRef = useRef(false);
+
+  const finish = useCallback(() => {
+    finishedRef.current = true;
+    clearAutosave().catch((cause: unknown) => {
+      setError(`La partita finita resta fra quelle da riprendere: ${describeError(cause)}`);
+    });
+  }, []);
+
   const start = useCallback(
     (next: Game) => {
+      finishedRef.current = false;
       setGame(next);
       setRedo([]);
       setOverlay(null);
@@ -215,6 +235,9 @@ export function useGameSession(): GameSession {
       return undefined;
     }
     const timer = window.setTimeout(() => {
+      if (finishedRef.current) {
+        return;
+      }
       saveAutosave(game).catch((cause: unknown) => {
         setError(
           `Salvataggio automatico non riuscito (${describeError(cause)}). Salva la partita su file.`,
@@ -274,8 +297,9 @@ export function useGameSession(): GameSession {
     canRedo: redoEntries.length > 0,
     start,
     discard,
+    finish,
     setOverlay,
-    setLayout,
+    setLayout: chooseLayout,
     setStarterChoice,
     setBattle,
     setHighlight,

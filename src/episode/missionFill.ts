@@ -20,6 +20,8 @@ import {
   type QuestionLevel,
 } from '../missions/catalog';
 import {
+  askedToBring,
+  distancesFromStarts,
   openDistances,
   openingCells,
   pick,
@@ -133,7 +135,18 @@ export function randomizeWithMissions(
   reserved: readonly string[] = [],
 ): MissionRandomizeResult {
   if (sources.catalog.length === 0) {
-    const plain = randomize(map, content, catalog, specialKeepers, texts, nodeIds, perShop, random, reserved);
+    const plain = randomize(
+      map,
+      content,
+      catalog,
+      specialKeepers,
+      texts,
+      nodeIds,
+      perShop,
+      random,
+      reserved,
+      askedToBring(content, nodeIds),
+    );
     return { ...plain, storyCharacters: 0, missions: 0, notes: [], extras: [] };
   }
   const types = new Map(map.nodes.map((node) => [node.id, node.type]));
@@ -258,6 +271,7 @@ export function randomizeWithMissions(
     perShop,
     random,
     [...reserved, ...promised],
+    askedToBring(working, cellTargets),
   );
   const result: Content = { ...drawn.content };
 
@@ -323,13 +337,16 @@ export function randomizeWithMissions(
       }
     }
     if (!chosen && character.tier) {
-      // Nothing fits: a plain fight, in the format of the distance.
+      // Nothing fits: a plain fight, in the format of the distance. Who opens a
+      // path for coins only still gives those (D-096): never two forms of one
+      // person in a team (spec 099, 2.7).
+      const coinsOnly = own && !own.mission.reward.cellCharacter && own.mission.reward.coins;
       chosen = {
         mission: {
           type: 'fight',
           format: chosenFormat(place, character, random),
           condition: 'win',
-          reward: { cellCharacter: true },
+          reward: coinsOnly ? { coins: coinsOnly } : { cellCharacter: true },
         },
         lines: [],
       };
@@ -475,8 +492,11 @@ export function randomizeWithMissions(
       case 'goTo':
       case 'escort':
       case 'defeat': {
+        // Nobody behind the path this very mission opens (spec 099, 2.6).
+        const closedOff = behindOwnPath(map, cellId);
         const farther = (id: string) =>
-          mission.type !== 'defeat' || (places.get(id)?.distance ?? 0) > place.distance;
+          !closedOff.has(id) &&
+          (mission.type !== 'defeat' || (places.get(id)?.distance ?? 0) > place.distance);
         // One target among several (spec 069, 2.3): one already on the board, or one to put there.
         if (!mission.targetId && entry.targetChoices?.length) {
           const choices = entry.targetChoices.filter((id) => find(id) && !isReserved(id));
@@ -494,6 +514,9 @@ export function randomizeWithMissions(
           }
           // Who is to be beaten already has a mission: only a fight will do (spec 070).
           const targetCell = characterCellIds.find((id) => result[id]?.characterId === target);
+          if (targetCell && closedOff.has(targetCell)) {
+            return null;
+          }
           if (
             mission.type === 'defeat' &&
             targetCell &&
@@ -583,6 +606,24 @@ export function randomizeWithMissions(
         Math.abs((tierRank(find(result[b]?.characterId)?.tier) ?? 0) - wanted),
     )[0];
   }
+}
+
+/**
+ * The cells reached only through a locked path that `cellId` opens: its own
+ * mission comes first, so it cannot ask for anybody there (spec 099, 2.6).
+ * Every other locked path counts as open.
+ */
+function behindOwnPath(map: GameMap, cellId: string): Set<string> {
+  const own = map.edges.filter((edge) => edge.locked && edge.unlockNodeId === cellId);
+  if (own.length === 0) {
+    return new Set();
+  }
+  const without: GameMap = { ...map, edges: map.edges.filter((edge) => !own.includes(edge)) };
+  const reached = distancesFromStarts(without);
+  const before = distancesFromStarts(map);
+  return new Set(
+    map.nodes.map((node) => node.id).filter((id) => reached.get(id) === Infinity && before.get(id) !== Infinity),
+  );
 }
 
 /** The character who gives a mission of their own; empty for group missions. */

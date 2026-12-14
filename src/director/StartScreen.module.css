@@ -3,9 +3,11 @@
  * --u is the menu's pixel (spec 060, 2.2): 1px up to a window 1280 wide,
  * then it grows with the window, at most 2.5px, and never so much that the
  * menu (about 680 units high with «Riprendi la partita») needs scrolling.
+ * In a window lower than 770 it shrinks a little, at most to 0.8px, so the
+ * last button stays off the screen border (spec 100, 2.6).
  */
 .page {
-  --u: clamp(1px, min(100vw / 1280, (100vh - 90px) / 680), 2.5px);
+  --u: clamp(clamp(0.8px, (100vh - 90px) / 680, 1px), min(100vw / 1280, (100vh - 90px) / 680), 2.5px);
   position: relative;
   isolation: isolate;
   display: flex;
@@ -64,7 +66,9 @@
   );
 }
 
+/* In front of the screen border (spec 100). */
 .column {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;

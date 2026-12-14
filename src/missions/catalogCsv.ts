@@ -6,7 +6,7 @@ import {
   type MissionReward,
   type MissionType,
 } from '../engine';
-import { parseCsv } from '../catalog/csv';
+import { isNotUtf8, NOT_UTF8, parseCsv } from '../catalog/csv';
 import { characterIdOf } from '../catalog/importCatalog';
 import {
   MISSION_GROUPS,
@@ -15,6 +15,7 @@ import {
   type CatalogMission,
   type MissionGroup,
   type QuestionEntry,
+  withoutBlankAnswers,
 } from './catalog';
 
 // The catalog and the questions as CSV files for Excel (D-041): one mission
@@ -63,6 +64,8 @@ const LETTERS = ['A', 'B', 'C', 'D'];
 export interface CsvImport<T> {
   entries: T[];
   skipped: string[];
+  /** Why the whole file was refused (spec 099, 2.8): then there are no entries. */
+  refused?: string;
 }
 
 /** The catalog as a CSV file that Excel opens directly. */
@@ -112,6 +115,9 @@ export function catalogFromCsv(
   characters: Character[],
   items: ItemDefinition[],
 ): CsvImport<CatalogMission> {
+  if (isNotUtf8(text)) {
+    return { entries: [], skipped: [], refused: NOT_UTF8 };
+  }
   const rows = parseCsv(text);
   const header = (rows[0] ?? []).map(normalize);
   const at = (row: string[], column: string) => {
@@ -250,6 +256,9 @@ export function questionsToCsv(questions: QuestionEntry[], characters: Character
  * given.
  */
 export function questionsFromCsv(text: string, characters?: Character[]): CsvImport<QuestionEntry> {
+  if (isNotUtf8(text)) {
+    return { entries: [], skipped: [], refused: NOT_UTF8 };
+  }
   const rows = parseCsv(text);
   const entries: QuestionEntry[] = [];
   const skipped: string[] = [];
@@ -258,9 +267,11 @@ export function questionsFromCsv(text: string, characters?: Character[]): CsvImp
       return;
     }
     const [question = '', ...rest] = row.map((field) => field.trim());
-    const answers = rest.slice(0, 4).filter((answer) => answer !== '');
-    const correct = LETTERS.indexOf((rest[4] ?? '').toUpperCase());
-    if (!question || answers.length < 3 || correct === -1 || correct >= answers.length) {
+    const { answers, correct } = withoutBlankAnswers(
+      rest.slice(0, 4),
+      LETTERS.indexOf((rest[4] ?? '').toUpperCase()),
+    );
+    if (!question || answers.length < 3 || correct === -1) {
       skipped.push(
         `Riga ${index + 2}: servono la domanda, almeno tre risposte e la lettera della risposta giusta.`,
       );

@@ -10,6 +10,7 @@ import {
   createGame,
   fusionOptions,
   currentState,
+  hasLostAt,
   isRepeatInteraction,
   PLAYER_IDS,
   SaveFileError,
@@ -37,7 +38,7 @@ import { listMaps } from '../storage/mapLibrary';
 import { loadMissionCatalog, loadQuestions } from '../storage/missionStore';
 import { loadTexts } from '../storage/textStore';
 import { fillMissingLists } from '../included/fillIncluded';
-import { listIncludedMaps, loadAnyMap } from '../included/includedMaps';
+import { includedMapsMessage, listIncludedMaps, loadAnyMap } from '../included/includedMaps';
 import type { CatalogMission, QuestionEntry } from '../missions/catalog';
 import { newEpisode } from '../episode/newEpisode';
 import { randomReport, type RandomReport } from '../episode/randomReport';
@@ -85,7 +86,7 @@ import { buildSetup, defaultNewGameForm, playerNames, type NewGameForm } from '.
 import { orderChoices, type MapChoice } from './mapGroups';
 import { NewGameScreen, NewGameUnavailable } from './NewGameScreen';
 import { pawnDropAction, pawnDropWarnings } from './pawnDrop';
-import { doneInScene, sceneStart, type SceneStart } from './sceneDone';
+import { answerLoses, doneInScene, sceneStart, type SceneStart } from './sceneDone';
 import {
   afterEndTurn,
   challengeScreen,
@@ -441,7 +442,7 @@ export function DirectorApp({ phone = false, resumeGame = null }: DirectorAppPro
     Promise.all([listMaps(), listIncludedMaps(), listEpisodes()])
       .then(([maps, included, episodes]) => {
         if (included.errors.length > 0) {
-          showError(`Mappe base non lette: ${included.errors.join(' ')}`);
+          showError(includedMapsMessage(included.errors));
         }
         // Episodes, maps, base maps (spec 033, 2.1): the first one is proposed;
         // a new browser has only the base maps (spec 036).
@@ -1109,15 +1110,18 @@ export function DirectorApp({ phone = false, resumeGame = null }: DirectorAppPro
             onNodeDoubleClick={editMode ? undefined : handleNodeDoubleClick}
             onNextLine={showNextLine}
             onAnswer={(answer) => {
-              // A wrong answer shown to the public is a lost challenge (spec 061, D-090).
+              // A wrong answer shown to the public is a lost challenge (spec 061, D-090),
+              // also when the host corrects a right one (spec 099, 2.11).
               const shown = shownInDirector(screens);
               const quiz = shown?.kind === 'challenge' ? cellMission(state.cells[shown.nodeId]) : undefined;
               if (
                 !preview &&
                 shown?.kind === 'challenge' &&
-                shown.answer === undefined &&
                 quiz?.type === 'quiz' &&
-                quiz.quiz?.correct !== answer
+                answerLoses(answer, shown.answer, quiz.quiz?.correct, {
+                  rewarded: doneInScene(game.history, sharedScene.current, 'completeMission'),
+                  alreadyLost: hasLostAt(state, current, shown.nodeId),
+                })
               ) {
                 perform({ type: 'loseChallenge', nodeId: shown.nodeId, player: current });
               }

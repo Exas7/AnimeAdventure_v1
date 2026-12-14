@@ -297,6 +297,39 @@ describe('"Randomizza" with missions (spec 027, 2.4)', () => {
     expect(notes).toContain('Catena Cooler → Metal-cooler sul percorso #k–#z.');
   });
 
+  it('a chain whose mission does not fit still gives its coins, not the character (spec 099, criterion 7)', () => {
+    const coinsOnly: MissionSources = {
+      ...sources,
+      catalog: catalog.map((entry) =>
+        entry.id === 'cooler'
+          ? // A 3v3 comes only in the farthest cell of a side, and k is in the middle.
+            { ...entry, mission: { type: 'fight', format: '3v3', condition: 'win', reward: { coins: 1200 } } }
+          : entry,
+      ),
+    };
+    for (const random of RANDOMS) {
+      const { content } = randomizeWithMissions(chainMap(), {}, characters, [], EMPTY_TEXT_LIBRARY, ALL, 1, random, coinsOnly);
+      expect(content.k?.characterId).toBe('cooler');
+      expect(content.k?.mission?.format).not.toBe('3v3');
+      expect(content.k?.mission?.reward).toEqual({ coins: 1200 });
+    }
+  });
+
+  it('who opens a path is never asked to beat the one behind it (spec 099, criterion 6)', () => {
+    const behind: Content = {
+      z: { characterId: 'hildegarn', mission: { type: 'fight', condition: 'win', reward: { cellCharacter: true } } },
+    };
+    const only = characters.filter(({ id }) => ['tapion', 'hildegarn'].includes(id));
+    for (const random of RANDOMS) {
+      const { content } = randomizeWithMissions(chainMap(), behind, only, [], EMPTY_TEXT_LIBRARY, ['k'], 1, random, sources);
+      expect(content.k?.characterId).toBe('tapion');
+      expect(content.k?.mission?.type).toBe('fight');
+    }
+    // In another cell the same mission is fine.
+    const elsewhere = randomizeWithMissions(chainMap(), behind, only, [], EMPTY_TEXT_LIBRARY, ['m'], 1, sequence(0.3), sources);
+    expect(elsewhere.content.m?.mission).toMatchObject({ type: 'defeat', targetId: 'hildegarn' });
+  });
+
   it('a target that is not on the board is put in a farther cell, and the director is told', () => {
     // Six recruitable characters for six open cells, Broly stronger than Tapion:
     // Tapion does not end up in the farthest cell, so a farther one is left for Hildegarn.

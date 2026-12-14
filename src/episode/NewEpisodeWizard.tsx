@@ -23,7 +23,14 @@ import { checkEpisode, checkMissions, emptyCharacterCells } from './checks';
 import type { Episode } from './episodeFile';
 import type { MapOption } from './EpisodeLibraryScreen';
 import type { Content } from './fill';
-import { isSavedAs, libraryStatus, newEpisode, type LibraryId, type SavedSteps } from './newEpisode';
+import {
+  isSavedAs,
+  libraryStatus,
+  newEpisode,
+  withKeeperChanged,
+  type LibraryId,
+  type SavedSteps,
+} from './newEpisode';
 import { PrepCanvas } from './PrepCanvas';
 import { SpecialKeepersPanel } from './SpecialKeepersPanel';
 import {
@@ -57,8 +64,10 @@ interface NewEpisodeWizardProps {
   texts: TextLibrary;
   onCreatePower(draft: ReadyPowerDraft): Promise<ReadyPower | null>;
   onAddKeeper(name: string, image: File): void;
-  onEditKeeper(keeper: Character, name: string, image: File | null): void;
-  onDeleteKeeper(id: string): void;
+  /** Resolves with the new version, or null if it could not be changed (the host is told). */
+  onEditKeeper(keeper: Character, name: string, image: File | null): Promise<Character | null>;
+  /** Resolves with false if it could not be deleted (the host is told). */
+  onDeleteKeeper(id: string): Promise<boolean>;
   onImportMissions(file: File): Promise<string[]>;
   onImportQuestions(file: File): Promise<string[]>;
   /** Saves the episode in the library, over the one with this code if there is one; resolves with its code. */
@@ -81,7 +90,9 @@ const STEPS = [
 export function NewEpisodeWizard(props: NewEpisodeWizardProps) {
   const { catalog, maps } = props;
   const [step, setStep] = useState(0);
-  const [mapId, setMapId] = useState(maps[0]?.id ?? '');
+  // Until the host chooses, the first map: also when the maps arrive later (spec 099, 2.3).
+  const [chosenMapId, setMapId] = useState<string | null>(null);
+  const mapId = chosenMapId ?? maps[0]?.id ?? '';
   const [map, setMap] = useState<GameMap | null>(null);
   // Which map of the library `map` is a copy of: choosing another one loads it again.
   const [loadedMapId, setLoadedMapId] = useState<string | null>(null);
@@ -123,6 +134,7 @@ export function NewEpisodeWizard(props: NewEpisodeWizardProps) {
         return;
       }
       setMap(loaded);
+      setMapId(mapId);
       setLoadedMapId(mapId);
       setView(fullView(loaded));
       setContent(null);
@@ -228,17 +240,31 @@ export function NewEpisodeWizard(props: NewEpisodeWizardProps) {
   const steps = { name, mapId, map, content, starters };
   const savedNow = isSavedAs(saved, steps);
 
+  // A double click on the first «Salva» makes one episode (spec 099, 2.5).
+  const saving = useRef(false);
   const save = () => {
-    if (!episode) {
+    if (!episode || saving.current) {
       return;
     }
+    saving.current = true;
     props
       .onSave(episode, saved?.id ?? null)
       .then((id) => setSaved({ id, steps }))
       .catch((cause: unknown) =>
         props.showError(`Puntata non salvata: ${describeError(cause)}`),
-      );
+      )
+      .finally(() => {
+        saving.current = false;
+      });
   };
+
+  // The shops already drawn follow the library (spec 099, 2.4).
+  const changeKeeper = (oldId: string, newId: string | null) =>
+    setContent((current) => current && withKeeperChanged(current, oldId, newId));
+  const editKeeper = (keeper: Character, keeperName: string, image: File | null) =>
+    void props.onEditKeeper(keeper, keeperName, image).then((next) => next && changeKeeper(keeper.id, next.id));
+  const deleteKeeper = (id: string) =>
+    void props.onDeleteKeeper(id).then((deleted) => deleted && changeKeeper(id, null));
 
   const exit = () => {
     if (started && !savedNow && !exitAsked) {
@@ -447,8 +473,8 @@ export function NewEpisodeWizard(props: NewEpisodeWizardProps) {
               listKeepers={catalog.filter((character) => character.shopkeeper)}
               keepers={props.specialKeepers}
               onAdd={props.onAddKeeper}
-              onEdit={props.onEditKeeper}
-              onDelete={props.onDeleteKeeper}
+              onEdit={editKeeper}
+              onDelete={deleteKeeper}
             />
           </>
         )}

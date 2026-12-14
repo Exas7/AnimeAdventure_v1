@@ -3,6 +3,11 @@ import { browserPreferences } from '../director/mapGroups';
 export type ThemeId = 'goku' | 'sfera' | 'aura' | 'shenron' | 'kame';
 export type FrameId = 'smussata' | 'tuta' | 'aura';
 export type SymbolId = 'kame' | 'kaio' | 'go' | 'ryu' | 'kami' | 'whis';
+/** The corners of the screen border (spec 100, 2.2). */
+export type BorderId = 'cloudGold' | 'cloudWhite' | 'shenron' | 'waves';
+/** A border, or none at all: only the user can choose it, no theme comes without (spec 100, 2.4). */
+export type BorderChoice = BorderId | 'none';
+export type BorderSize = 'small' | 'medium' | 'large';
 /** The picture behind the start page menu (spec 050, 2.7). */
 export type StartArt = 'shenron' | 'kameHouse';
 
@@ -14,18 +19,19 @@ export interface Theme {
   description: string;
   frame: FrameId;
   symbol: SymbolId;
+  border: BorderId;
   art: StartArt;
 }
 
 /** Theme 1, the one of the first start (spec 050, 2.1). */
-const FIRST_THEME: Theme = { id: 'goku', number: 1, name: 'Tuta di Goku', description: 'Blu notte e arancio', frame: 'tuta', symbol: 'go', art: 'shenron' };
+const FIRST_THEME: Theme = { id: 'goku', number: 1, name: 'Tuta di Goku', description: 'Blu notte e arancio', frame: 'tuta', symbol: 'go', border: 'cloudGold', art: 'shenron' };
 
 export const THEMES: readonly Theme[] = [
   FIRST_THEME,
-  { id: 'sfera', number: 2, name: 'Sfera del Drago', description: 'Oro, arancio e stelle rosse', frame: 'smussata', symbol: 'ryu', art: 'shenron' },
-  { id: 'aura', number: 3, name: 'Aura', description: 'Blu ghiaccio luminoso e arancio', frame: 'aura', symbol: 'kaio', art: 'shenron' },
-  { id: 'shenron', number: 4, name: 'Shenron', description: 'Verde drago e arancio', frame: 'tuta', symbol: 'kami', art: 'shenron' },
-  { id: 'kame', number: 5, name: 'Kame House', description: 'Mare, tetto rosso e sabbia', frame: 'smussata', symbol: 'kame', art: 'kameHouse' },
+  { id: 'sfera', number: 2, name: 'Sfera del Drago', description: 'Oro, arancio e stelle rosse', frame: 'smussata', symbol: 'ryu', border: 'cloudGold', art: 'shenron' },
+  { id: 'aura', number: 3, name: 'Aura', description: 'Blu ghiaccio luminoso e arancio', frame: 'aura', symbol: 'kaio', border: 'cloudWhite', art: 'shenron' },
+  { id: 'shenron', number: 4, name: 'Shenron', description: 'Verde drago e arancio', frame: 'tuta', symbol: 'kami', border: 'shenron', art: 'shenron' },
+  { id: 'kame', number: 5, name: 'Kame House', description: 'Mare, tetto rosso e sabbia', frame: 'smussata', symbol: 'kame', border: 'waves', art: 'kameHouse' },
 ];
 
 /** The three window frames (spec 050, 2.2). */
@@ -45,18 +51,41 @@ export const SYMBOLS: readonly { id: SymbolId; name: string; meaning: string }[]
   { id: 'whis', name: 'Whis', meaning: 'La firma di Whis (non è un kanji)' },
 ];
 
+/** The four motifs of the screen border (spec 100, 2.2). */
+export const BORDERS: readonly { id: BorderId; name: string }[] = [
+  { id: 'cloudGold', name: "Nuvola d'oro" },
+  { id: 'cloudWhite', name: 'Nuvola bianca' },
+  { id: 'shenron', name: 'Shenron' },
+  { id: 'waves', name: 'Onde' },
+];
+
+export const BORDER_SIZES: readonly { id: BorderSize; name: string }[] = [
+  { id: 'small', name: 'Piccolo' },
+  { id: 'medium', name: 'Medio' },
+  { id: 'large', name: 'Grande' },
+];
+
 /**
- * What the user chose: the theme, and a frame and a symbol that replace the
- * theme's own in every theme, or null to follow the theme (spec 050, 2.6).
+ * What the user chose: the theme, and a frame, a symbol and a screen border
+ * that replace the theme's own in every theme, or null to follow the theme
+ * (spec 050, 2.6; spec 100, 2.4). The size of the border is the same in every theme.
  */
 export interface ThemeChoice {
   theme: ThemeId;
   frame: FrameId | null;
   symbol: SymbolId | null;
+  border: BorderChoice | null;
+  borderSize: BorderSize;
 }
 
-/** The first time: theme 1, with its own frame and symbol (spec 050, 2.1). */
-export const DEFAULT_CHOICE: ThemeChoice = { theme: 'goku', frame: null, symbol: null };
+/** The first time: theme 1, with its own frame, symbol and border (spec 050, 2.1; spec 100, 2.4). */
+export const DEFAULT_CHOICE: ThemeChoice = {
+  theme: 'goku',
+  frame: null,
+  symbol: null,
+  border: null,
+  borderSize: 'medium',
+};
 
 export function themeById(id: ThemeId): Theme {
   return THEMES.find((theme) => theme.id === id) ?? FIRST_THEME;
@@ -68,6 +97,10 @@ export function activeFrame(choice: ThemeChoice): FrameId {
 
 export function activeSymbol(choice: ThemeChoice): SymbolId {
   return choice.symbol ?? themeById(choice.theme).symbol;
+}
+
+export function activeBorder(choice: ThemeChoice): BorderChoice {
+  return choice.border ?? themeById(choice.theme).border;
 }
 
 /** The choice saved in Chrome; anything unknown counts as not chosen (spec 050, criterion 1). */
@@ -90,6 +123,8 @@ export function parseThemeChoice(raw: string | null): ThemeChoice {
     theme: oneOf(saved.theme, THEMES.map((theme) => theme.id)) ?? DEFAULT_CHOICE.theme,
     frame: oneOf(saved.frame, FRAMES.map((frame) => frame.id)),
     symbol: oneOf(saved.symbol, SYMBOLS.map((symbol) => symbol.id)),
+    border: oneOf<BorderChoice>(saved.border, [...BORDERS.map((border) => border.id), 'none']),
+    borderSize: oneOf(saved.borderSize, BORDER_SIZES.map((size) => size.id)) ?? DEFAULT_CHOICE.borderSize,
   };
 }
 

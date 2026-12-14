@@ -715,6 +715,8 @@ export function PhoneGame({ session, game, phone, onMenu, onGameOver }: PhoneGam
     }
     if (setup.kind === 'showdown') {
       setWinner(showdownWinner(record));
+      // Over: a reload no longer offers it (spec 052, 2.9; spec 099, 2.12).
+      session.finish();
       closeOverlay();
       return;
     }
@@ -740,7 +742,8 @@ export function PhoneGame({ session, game, phone, onMenu, onGameOver }: PhoneGam
       onUsePower={(powerId) => attempt({ type: 'usePower', player: current, powerId })}
       onUseItem={useItem}
       onAbandonMission={(missionId) => attempt({ type: 'abandonMission', missionId })}
-      {...(playerId === ai?.player ? {} : { onFuse: fuse })}
+      // Only for whose turn it is: the fusion is theirs (spec 099, 2.14).
+      {...(playerId === current && playerId !== ai?.player ? { onFuse: fuse } : {})}
       onEndTurn={askEndTurn}
       onUndo={() => {
         setTravel(null);

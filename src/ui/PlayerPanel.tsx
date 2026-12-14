@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import {
   fusionPairText,
   rechargesStarter,
@@ -12,7 +12,6 @@ import {
   type PlayerId,
   type PlayerState,
 } from '../engine';
-import { placesIn, visibleItems } from './carriedItems';
 import { CharacterPicker } from './CharacterPicker';
 import { NumberField } from './NumberField';
 import { ownImage } from './characterImages';
@@ -82,8 +81,6 @@ export function PlayerPanel(props: PlayerPanelProps) {
         styles.panel,
         styles[playerId] ?? '',
         isCurrent ? styles.current : '',
-        // Without editing commands the panel is the stream's (spec 024, 2.2).
-        actions ? '' : styles.onStream,
       ].join(' ')}
     >
       <header className={styles.header}>
@@ -133,8 +130,6 @@ export function PlayerPanel(props: PlayerPanelProps) {
             </li>
           ))}
         </ol>
-        {/* On the stream the items are pictures at the right of the team: the panel never grows (spec 045). */}
-        {!actions && <CarriedItems itemIds={player.inventory} itemName={itemName} />}
       </div>
 
       {actions && extras.length > 0 && (
@@ -293,49 +288,6 @@ export function PlayerPanel(props: PlayerPanelProps) {
 function ItemPicture({ name, className }: { name: string; className?: string }) {
   const image = itemImage(name);
   return image ? <img className={className} src={image} alt="" /> : null;
-}
-
-/** Size and gap of the item pictures, as .carriedItem in PlayerPanel.module.css. */
-const CARRIED_SIZE = 80;
-const CARRIED_GAP = 6;
-
-/**
- * The items on the stream, in the room at the right of the team: pictures
- * only (a name for an item without one), as many as fit, then "+N".
- */
-function CarriedItems({ itemIds, itemName }: { itemIds: string[]; itemName: (itemId: string) => string }) {
-  const room = useRef<HTMLDivElement>(null);
-  const [fit, setFit] = useState(Infinity);
-
-  useLayoutEffect(() => {
-    const element = room.current;
-    if (!element) {
-      return;
-    }
-    const measure = () => setFit(placesIn(element.clientWidth, CARRIED_SIZE, CARRIED_GAP));
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, []);
-
-  const { shown, more } = visibleItems(itemIds, fit);
-  return (
-    <div ref={room} className={styles.carried}>
-      {shown.map((itemId, index) => {
-        const name = itemName(itemId);
-        const image = itemImage(name);
-        return image ? (
-          <img key={`${itemId}-${index}`} className={styles.carriedItem} src={image} alt={name} title={name} />
-        ) : (
-          <span key={`${itemId}-${index}`} className={styles.carriedName}>
-            {name}
-          </span>
-        );
-      })}
-      {more > 0 && <span className={styles.carriedMore}>+{more}</span>}
-    </div>
-  );
 }
 
 interface AddCharacterProps {

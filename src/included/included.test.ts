@@ -10,7 +10,7 @@ import { DEFAULT_READY_POWERS } from '../starters/readyPowers';
 import { boardSize, cellRadius, cellsOffBoard } from '../ui/boardModel';
 import { isGuest } from '../catalog/guests';
 import { includedCatalog, includedMissions, includedQuestions } from './includedLists';
-import { includedMapId, isIncludedMapId, listIncludedMaps, readIncludedMaps } from './includedMaps';
+import { includedMapId, includedMapsReader, isIncludedMapId, listIncludedMaps, readIncludedMaps } from './includedMaps';
 
 describe('the lists that come with the app (spec 030, criterion 5)', () => {
   it('read without errors: 169 characters, 162 missions, 63 questions', () => {
@@ -261,6 +261,20 @@ describe('the maps that come with the app (spec 030, criterion 6)', () => {
     });
     expect(result.maps).toEqual([{ id: 'inclusa:Prova', map: testMap }]);
     expect(result.errors).toEqual(['Rotta.json: Il file non è una mappa.']);
+  });
+
+  it('a map that fails once is read the next time; read well, it is not read again (spec 099, criterion 10)', async () => {
+    let times = 0;
+    const list = includedMapsReader({
+      '/assets/maps/incluse/Prova.json': () => {
+        times += 1;
+        return times === 1 ? Promise.reject(new Error('rete assente')) : Promise.resolve(serializeMap(testMap));
+      },
+    });
+    expect(await list()).toEqual({ maps: [], errors: ['Prova.json: rete assente'] });
+    expect((await list()).maps).toHaveLength(1);
+    expect((await list()).maps).toHaveLength(1);
+    expect(times).toBe(2);
   });
 
   it('their codes never look like those of the library', () => {

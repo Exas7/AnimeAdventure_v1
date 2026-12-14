@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createGame, testSetup } from '../engine';
-import { buildLiveView, DEFAULT_LAYOUT } from './liveView';
+import { buildLiveView } from './liveView';
+import { DEFAULT_LAYOUT } from './streamLayout';
 import { emptyProposals } from '../starters/proposals';
 import { startChoice, starterChoiceView } from '../starters/starterChoice';
 import { DEFAULT_SETTINGS, fighterOf, recordFight, type Fighter } from '../battle/fight';
@@ -30,6 +31,12 @@ describe('messages between windows (spec 003, criterion 5)', () => {
       nodeId: 'sh1',
     });
     expect(message?.type === 'view' ? message.view?.items.length : 0).toBeGreaterThan(0);
+  });
+
+  it('a layout this version does not know still shows the game (spec 101)', () => {
+    const view = buildLiveView(createGame(testSetup()), null, 'mini');
+    const message = parseSyncMessage({ ...viewMessage(view), view: { ...view, layout: { playerPanels: 'below' } } });
+    expect(message).toEqual(viewMessage({ ...view, layout: DEFAULT_LAYOUT }));
   });
 
   it('carries the starter choice scene to the stream (spec 025, 2.4)', () => {

@@ -29,6 +29,23 @@ export function sceneStart(
 }
 
 /**
+ * Does an answer clicked in a quiz lose the challenge (D-090)? A wrong one
+ * does when it is the first, or when it corrects the right one (spec 099,
+ * 2.11): not after the reward, and not twice.
+ */
+export function answerLoses(
+  answer: number,
+  before: number | undefined,
+  correct: number | undefined,
+  { rewarded, alreadyLost }: { rewarded: boolean; alreadyLost: boolean },
+): boolean {
+  if (answer === correct) {
+    return false;
+  }
+  return before === undefined || (before === correct && !rewarded && !alreadyLost);
+}
+
+/**
  * Was the reward given, or the mission accepted, since the scene opened?
  * Read from the history: it counts wherever it was pressed ("Simula", the
  * player's panel), and "Annulla" takes it back.

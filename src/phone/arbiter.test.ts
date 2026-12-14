@@ -300,6 +300,15 @@ describe('a character who beat the player (spec 061, criteria 1 and 2; D-090)', 
     });
   });
 
+  it('where the challenge would be refused anyway the power is not offered (spec 099, criterion 13)', () => {
+    const game = act(lostAtC1([powerCatalog.retryLostChallenge(1, 'Ritenta')]), {
+      type: 'setConquest',
+      nodeId: 'c1',
+      player: 'p2',
+    });
+    expect(retryChoice(game, 'c1')).toEqual({ kind: 'refused', message: expect.stringMatching(/G2 ha già conquistato/) });
+  });
+
   it('the power is not used away from a lost challenge', () => {
     const game = createGame(testSetup({ p1Powers: [powerCatalog.retryLostChallenge(1, 'Ritenta')] }));
     expect(blockReason(game, { type: 'usePower', player: 'p1', powerId: 'p1-0' })).toMatch(/non ha perso/);

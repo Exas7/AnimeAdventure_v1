@@ -9,7 +9,7 @@ import {
   saveMap,
   type MapSummary,
 } from '../storage/mapLibrary';
-import { listIncludedMaps, type IncludedMap } from '../included/includedMaps';
+import { includedMapsMessage, listIncludedMaps, type IncludedMap } from '../included/includedMaps';
 import { MapEditor } from './MapEditor';
 import { MapLibraryScreen } from './MapLibraryScreen';
 import { newMap } from './mapEdit';
@@ -22,8 +22,8 @@ interface MapsSectionProps {
 }
 
 interface Editing {
-  /** Library id; null until the first save of a new map. */
-  id: string | null;
+  /** Library id; a new map has its own from the start, so a double click on «Salva» makes one (spec 099, 2.5). */
+  id: string;
   map: GameMap;
   /** Changes on every opening, so the editor starts fresh. */
   session: number;
@@ -48,14 +48,14 @@ export function MapsSection({ onBack, showError }: MapsSectionProps) {
       .then((result) => {
         setIncluded(result.maps);
         if (result.errors.length > 0) {
-          showError(`Mappe base non lette: ${result.errors.join(' ')}`);
+          showError(includedMapsMessage(result.errors));
         }
       })
       .catch((cause: unknown) => showError(`Impossibile leggere le mappe base: ${describeError(cause)}`));
   }, [showError]);
 
   const open = (id: string | null, map: GameMap) =>
-    setEditing({ id, map, session: Date.now() });
+    setEditing({ id: id ?? newMapId(), map, session: Date.now() });
 
   if (editing) {
     return (
@@ -64,9 +64,7 @@ export function MapsSection({ onBack, showError }: MapsSectionProps) {
         initialMap={editing.map}
         onExport={downloadMap}
         onSave={async (map) => {
-          const id = editing.id ?? newMapId();
-          await saveMap(id, map);
-          setEditing((current) => (current ? { ...current, id } : current));
+          await saveMap(editing.id, map);
         }}
         onSaveAs={async (map) => {
           // A new map of the library; the editor goes on with the new one.

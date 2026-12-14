@@ -1,6 +1,6 @@
 /**
- * The items carried, on the stream, in the room at the right of the team
- * (spec 045, 2.3): as many as fit, and when they do not all fit the last
+ * The items carried, on the stream, in the strip under the map (spec 045,
+ * 2.3; spec 101, 2.6): as many as fit, and when they do not all fit the last
  * place says how many more there are ("+3").
  */
 export function visibleItems(itemIds: readonly string[], fit: number): { shown: string[]; more: number } {
@@ -10,9 +10,4 @@ export function visibleItems(itemIds: readonly string[], fit: number): { shown: 
   }
   const shown = itemIds.slice(0, places - 1);
   return { shown, more: itemIds.length - shown.length };
-}
-
-/** How many places of `size` pixels, `gap` apart, fit in `width` pixels. */
-export function placesIn(width: number, size: number, gap: number): number {
-  return Math.max(1, Math.floor((width + gap) / (size + gap)));
 }

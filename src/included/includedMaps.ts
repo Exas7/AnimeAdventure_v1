@@ -51,12 +51,29 @@ export async function readIncludedMaps(loaders: Record<string, () => Promise<str
   return { maps, errors };
 }
 
-let cached: Promise<IncludedMaps> | null = null;
+/**
+ * Reads the maps once per session. A reading with errors, such as a moment
+ * without network, is not kept: the next screen tries again (spec 099, 2.10).
+ */
+export function includedMapsReader(loaders: Record<string, () => Promise<string>>): () => Promise<IncludedMaps> {
+  let cached: Promise<IncludedMaps> | null = null;
+  return () => {
+    cached ??= readIncludedMaps(loaders).then((result) => {
+      if (result.errors.length > 0) {
+        cached = null;
+      }
+      return result;
+    });
+    return cached;
+  };
+}
 
 /** The included maps, read once per session. */
-export function listIncludedMaps(): Promise<IncludedMaps> {
-  cached ??= readIncludedMaps(files);
-  return cached;
+export const listIncludedMaps = includedMapsReader(files);
+
+/** The message for the host when some could not be read. */
+export function includedMapsMessage(errors: readonly string[]): string {
+  return `Mappe base non lette: controlla la connessione e ricarica la pagina. (${errors.join(' ')})`;
 }
 
 /** A map of the library or an included one, by its code. */

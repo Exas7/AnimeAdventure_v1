@@ -2,7 +2,15 @@ import type { Character, GameMap } from '../engine';
 import { proposedCharacters, type StarterProposals } from '../starters/proposals';
 import { randomStarters, type RandomStarters } from '../starters/randomStarters';
 import type { ReadyPower } from '../starters/readyPowers';
-import { randomize, shuffle, usedCharacters, type Content, type Random, type RandomizeResult } from './fill';
+import {
+  askedToBring,
+  randomize,
+  shuffle,
+  usedCharacters,
+  type Content,
+  type Random,
+  type RandomizeResult,
+} from './fill';
 import {
   randomizeWithMissions,
   type MissionRandomizeResult,
@@ -107,7 +115,11 @@ export function randomizeStartersStep(content: Content | null, sources: RandomSo
   return randomStarters(sources.catalog, sources.powers, charactersInContent(content ?? {}), sources.random);
 }
 
-/** Step "Negozi": only the shops; the character cells stay as they are. */
+/**
+ * Step "Negozi": only the shops; the character cells stay as they are. When
+ * they already have their missions, who is promised as a reward is not put
+ * up for sale, and who a «Porta» asks for stays for sale (spec 099, 2.1).
+ */
 export function randomizeShopsStep(
   map: GameMap,
   content: Content,
@@ -115,6 +127,7 @@ export function randomizeShopsStep(
   sources: RandomSources,
 ): StepResult {
   const shops = map.nodes.filter((node) => node.type === 'shop').map((node) => node.id);
+  const promised = Object.values(content).flatMap((cell) => cell.mission?.reward.characters ?? []);
   const result = randomize(
     map,
     content,
@@ -124,7 +137,8 @@ export function randomizeShopsStep(
     shops,
     sources.perShop,
     sources.random,
-    proposedCharacters(starters),
+    [...proposedCharacters(starters), ...promised],
+    askedToBring(content, shops),
   );
   return { content: result.content, summary: shopLines(result), shortages: shortagesOf(result) };
 }
@@ -220,6 +234,13 @@ function shopLines(result: RandomizeResult): string[] {
   return [
     `${result.shops} negozi, ${result.forSaleFilled} personaggi in vendita` +
       `${result.forSaleLeftEmpty > 0 ? `, ne mancano ${result.forSaleLeftEmpty}` : ''}.`,
+    ...(result.forSaleKept > 0
+      ? [
+          result.forSaleKept === 1
+            ? 'Un personaggio resta in vendita dov\'era: lo chiede una missione «Porta».'
+            : `${result.forSaleKept} personaggi restano in vendita dov'erano: li chiedono le missioni «Porta».`,
+        ]
+      : []),
     ...(result.keepersKept > 0
       ? [`${result.keepersKept} negozi tengono il negoziante di prima: non ce n'erano altri liberi.`]
       : []),

@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-52 -52 104 112">
+<defs>
+<linearGradient id="rim1" x1="0" y1="0" x2=".5" y2="1">
+<stop offset="0" stop-color="#fff6c2"/>
+<stop offset=".35" stop-color="#ffd23f"/>
+<stop offset=".7" stop-color="#e8950f"/>
+<stop offset="1" stop-color="#a85a06"/>
+</linearGradient>
+<linearGradient id="face1" x1=".2" y1="0" x2=".7" y2="1">
+<stop offset="0" stop-color="#e59a12"/>
+<stop offset=".5" stop-color="#ffc529"/>
+<stop offset="1" stop-color="#ffe884"/>
+</linearGradient>
+<linearGradient id="edge1" x1="0" y1="0" x2="1" y2="0">
+<stop offset="0" stop-color="#8a4703"/>
+<stop offset=".25" stop-color="#f2a71c"/>
+<stop offset=".5" stop-color="#a85a06"/>
+<stop offset=".8" stop-color="#d98a10"/>
+<stop offset="1" stop-color="#6b3502"/>
+</linearGradient>
+<clipPath id="clip1">
+<circle r="33"/>
+</clipPath>
+</defs>
+<path d="M-45 0V7A45 45 0 0 0 45 7V0Z" fill="url(#edge1)" stroke="#2a1500" stroke-width="5" stroke-linejoin="round"/>
+<circle r="45" fill="url(#rim1)" stroke="#2a1500" stroke-width="5"/>
+<path d="M37.50 0.00L41.70 0.00M37.04 5.87L41.19 6.52M35.66 11.59L39.66 12.89M33.41 17.02L37.15 18.93M30.34 22.04L33.74 24.51M26.52 26.52L29.49 29.49M22.04 30.34L24.51 33.74M17.02 33.41L18.93 37.15M11.59 35.66L12.89 39.66M5.87 37.04L6.52 41.19M0.00 37.50L0.00 41.70M-5.87 37.04L-6.52 41.19M-11.59 35.66L-12.89 39.66M-17.02 33.41L-18.93 37.15M-22.04 30.34L-24.51 33.74M-26.52 26.52L-29.49 29.49M-30.34 22.04L-33.74 24.51M-33.41 17.02L-37.15 18.93M-35.66 11.59L-39.66 12.89M-37.04 5.87L-41.19 6.52M-37.50 0.00L-41.70 0.00M-37.04 -5.87L-41.19 -6.52M-35.66 -11.59L-39.66 -12.89M-33.41 -17.02L-37.15 -18.93M-30.34 -22.04L-33.74 -24.51M-26.52 -26.52L-29.49 -29.49M-22.04 -30.34L-24.51 -33.74M-17.02 -33.41L-18.93 -37.15M-11.59 -35.66L-12.89 -39.66M-5.87 -37.04L-6.52 -41.19M-0.00 -37.50L-0.00 -41.70M5.87 -37.04L6.52 -41.19M11.59 -35.66L12.89 -39.66M17.02 -33.41L18.93 -37.15M22.04 -30.34L24.51 -33.74M26.52 -26.52L29.49 -29.49M30.34 -22.04L33.74 -24.51M33.41 -17.02L37.15 -18.93M35.66 -11.59L39.66 -12.89M37.04 -5.87L41.19 -6.52" stroke="#a85a06" stroke-width="1.7" opacity=".75"/>
+<circle r="34.5" fill="#8f4b04"/>
+<circle r="33" cy="1.2" fill="url(#face1)"/>
+<g clip-path="url(#clip1)">
+<path d="M-40 14L14 -40L26 -40L-40 26Z" fill="#fff" opacity=".28"/>
+</g>
+<path d="M0.00 -24.00L6.11 -8.41L22.83 -7.42L9.89 3.21L14.11 19.42L0.00 10.40L-14.11 19.42L-9.89 3.21L-22.83 -7.42L-6.11 -8.41Z" transform="translate(0 3)" fill="#6e0a0a" stroke="#6e0a0a" stroke-width="4" stroke-linejoin="round"/>
+<path d="M0.00 -24.00L6.11 -8.41L22.83 -7.42L9.89 3.21L14.11 19.42L0.00 10.40L-14.11 19.42L-9.89 3.21L-22.83 -7.42L-6.11 -8.41Z" fill="#ff4a3d" stroke="#8e0f14" stroke-width="2.4" stroke-linejoin="round"/>
+<path d="M0.00 -13.00L3.29 -4.53L12.36 -4.02L5.33 1.73L7.64 10.52L0.00 5.60L-7.64 10.52L-5.33 1.73L-12.36 -4.02L-3.29 -4.53Z" transform="translate(-1.5 -3)" fill="#ff9c7d" opacity=".55"/>
+<path d="M-31 -27A41 41 0 0 1 -6 -40.5" fill="none" stroke="#fff" stroke-width="4.6" stroke-linecap="round" opacity=".92"/>
+<circle cx="3" cy="-41" r="2.2" fill="#fff" opacity=".9"/>
+</svg>

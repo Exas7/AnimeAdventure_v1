@@ -49,6 +49,19 @@ export function parseCsv(text: string): string[][] {
   return rows;
 }
 
+/** Why a file that is not UTF-8 is refused, and how to save it again (spec 099, 2.8). */
+export const NOT_UTF8 =
+  'Il file non è in UTF-8 e le lettere accentate andrebbero perse: in Excel salvalo come «CSV UTF-8» e importalo di nuovo.';
+
+/**
+ * Was the file saved in another encoding, such as Excel's plain "CSV"? The
+ * browser reads every file as UTF-8 and puts this sign where it cannot: the
+ * accents are lost, so "sì" would be read as "no".
+ */
+export function isNotUtf8(text: string): boolean {
+  return text.includes('\uFFFD');
+}
+
 /** Semicolon if the first line has more semicolons than commas outside quotes. */
 function detectSeparator(text: string): ',' | ';' {
   let commas = 0;

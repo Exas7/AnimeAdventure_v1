@@ -163,6 +163,28 @@ describe('one step at a time (spec 030, 2.2)', () => {
     expect(shopRows(lineMap(), content, catalog).map((row) => row.forSale.length)).toEqual([2, 2]);
   });
 
+  it('the shops drawn again keep whom a «Porta» asks for, and never sell a reward (spec 099, criterion 1)', () => {
+    const cells: Content = {
+      a1: { characterId: 'c-1', mission: { type: 'bring', targetId: 'a-1', reward: { coins: 100 } } },
+      a2: { characterId: 'c-2', mission: { type: 'wait', turns: 3, reward: { characters: ['a-2'] } } },
+      sh1: { characterId: 'roshi', forSale: ['b-1', 'b-2'] },
+      sh2: { characterId: 'karin', forSale: ['b-3', 'a-1'] },
+    };
+    for (const random of [sequence(0.1), sequence(0.9), sequence(0.3, 0.7, 0.5), sequence(0.42, 0.13, 0.77)]) {
+      const { content, summary } = randomizeShopsStep(lineMap(), cells, starters, sources(random));
+      expect(content.sh2?.forSale).toContain('a-1');
+      expect(content.sh1?.forSale).toHaveLength(2);
+      expect(content.sh2?.forSale).toHaveLength(2);
+      const all = placed(content);
+      expect(new Set(all).size).toBe(all.length);
+      expect(all).not.toContain('a-2');
+      expect(summary).toEqual([
+        '2 negozi, 4 personaggi in vendita.',
+        'Un personaggio resta in vendita dov\'era: lo chiede una missione «Porta».',
+      ]);
+    }
+  });
+
   it('"Randomizza personaggi e missioni" keeps the shops of the step before (criterion 4)', () => {
     const shops = randomizeShopsStep(lineMap(), {}, starters, sources()).content;
     const { content, summary } = randomizeCellsStep(lineMap(), shops, starters, sources(sequence(0.9, 0.2)));

@@ -2,6 +2,7 @@ import { useRef, useState, type ChangeEvent } from 'react';
 import { currentState, type Game } from '../engine';
 import type { CatalogSummary } from '../catalog/importCatalog';
 import { DragonBall, DragonRadar } from '../theme/DragonBall';
+import { ScreenBorder } from '../theme/ScreenBorder';
 import { START_ART } from '../theme/startArt';
 import { ThemeSymbol } from '../theme/ThemeSymbol';
 import { ThemesDialog } from '../theme/ThemesDialog';
@@ -64,6 +65,8 @@ export function StartScreen(props: StartScreenProps) {
           aria-hidden="true"
         />
       )}
+
+      <ScreenBorder />
 
       <div className={styles.column}>
         <header className={styles.header}>

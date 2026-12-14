@@ -3,7 +3,7 @@ import { addNode, newMap } from '../editor/mapEdit';
 import { emptyProposals, withProposal } from '../starters/proposals';
 import { DEFAULT_READY_POWERS } from '../starters/readyPowers';
 import { parseEpisode, serializeEpisode } from './episodeFile';
-import { isSavedAs, libraryStatus, newEpisode, type WizardSteps } from './newEpisode';
+import { isSavedAs, libraryStatus, newEpisode, withKeeperChanged, type WizardSteps } from './newEpisode';
 
 const characters = [
   { id: 'krilin', name: 'Krilin', tier: 'C' },
@@ -31,6 +31,19 @@ describe('saved, or changed after the save (spec 097, criterion 8)', () => {
     for (const change of changes) {
       expect(isSavedAs(saved, { ...steps, ...change })).toBe(false);
     }
+  });
+});
+
+describe('a special shopkeeper changed while the episode is being made (spec 099, criterion 4)', () => {
+  const content = { sh1: { characterId: 'old', forSale: ['krilin'] }, n2: { characterId: 'freeza' } };
+
+  it('the new version keeps the shop; once deleted nobody does', () => {
+    expect(withKeeperChanged(content, 'old', 'new')).toEqual({ ...content, sh1: { characterId: 'new', forSale: ['krilin'] } });
+    expect(withKeeperChanged(content, 'old', null)).toEqual({ ...content, sh1: { forSale: ['krilin'] } });
+  });
+
+  it('one that keeps no shop changes nothing, so the episode stays saved', () => {
+    expect(withKeeperChanged(content, 'other', 'new')).toBe(content);
   });
 });
 

@@ -270,18 +270,34 @@ export function retryChoice(game: Game, nodeId: string): RetryChoice | null {
   const character = game.catalog.find((candidate) => candidate.id === state.cells[nodeId]?.characterId);
   const whom = character?.name ?? 'questo personaggio';
   const use: GameAction = { type: 'usePower', player: playerId, powerId: power.id };
-  if (usable) {
-    return {
-      kind: 'offer',
-      message: `Stai usando il potere dello starter «${name}» per sfidare di nuovo ${whom}.`,
-      actions: [use],
-    };
+  const actions: GameAction[] = usable
+    ? [use]
+    : [{ type: 'useItem', player: playerId, itemId: senzu as string, powerId: power.id }, use];
+  const refused = firstRefusal(game, [...actions, { type: 'interact', nodeId }]);
+  if (refused) {
+    // Refused anyway, for another reason: the power and the Senzu are not spent (spec 099, 2.13).
+    return { kind: 'refused', message: refused };
   }
   return {
     kind: 'offer',
-    message: `«${name}» ha finito gli usi: puoi usare un Senzu per ricaricarlo e sfidare di nuovo ${whom}.`,
-    actions: [{ type: 'useItem', player: playerId, itemId: senzu as string, powerId: power.id }, use],
+    message: usable
+      ? `Stai usando il potere dello starter «${name}» per sfidare di nuovo ${whom}.`
+      : `«${name}» ha finito gli usi: puoi usare un Senzu per ricaricarlo e sfidare di nuovo ${whom}.`,
+    actions,
   };
+}
+
+/** Why the referee would stop some actions done one after the other; null when they can all be done. */
+function firstRefusal(game: Game, actions: readonly GameAction[]): string | null {
+  let latest = game;
+  for (const action of actions) {
+    const reason = blockReason(latest, action);
+    if (reason) {
+      return reason;
+    }
+    latest = act(latest, action);
+  }
+  return null;
 }
 
 /** The player's power to retry a lost challenge, the first with uses left if there are more. */

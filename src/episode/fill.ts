@@ -24,6 +24,8 @@ export interface RandomizeResult {
   forSaleLeftEmpty: number;
   /** Shops that kept their shopkeeper because no free one was left. */
   keepersKept: number;
+  /** Characters still for sale where they were, because a mission asks for them. */
+  forSaleKept: number;
 }
 
 const TIER_LETTERS = ['E', 'D', 'C', 'B', 'A', 'S', 'SS'];
@@ -74,6 +76,15 @@ export function usedCharacters(content: Content): Set<string> {
     }
   }
   return used;
+}
+
+/** Who the «Porta» missions ask for, in the cells that stay as they are (spec 099, 2.1). */
+export function askedToBring(content: Content, replaced: readonly string[]): Set<string> {
+  return new Set(
+    Object.entries(content).flatMap(([id, { mission }]) =>
+      mission?.type === 'bring' && mission.targetId && !replaced.includes(id) ? [mission.targetId] : [],
+    ),
+  );
 }
 
 /** The weakest tier "Randomizza" puts in cells and shops (spec 022). */
@@ -170,7 +181,8 @@ export function openingCells(map: GameMap, cellIds: string[]): string[] {
  * loses its mission and lines too (spec 034). Other chosen cells are left
  * alone. `reserved`
  * characters never go anywhere: the starters proposed in the episode
- * (spec 028, D-044).
+ * (spec 028, D-044). Those of `keepForSale` who are for sale in a chosen
+ * shop stay there, in the number of the others (spec 099, 2.1).
  */
 export function randomize(
   map: GameMap,
@@ -182,6 +194,7 @@ export function randomize(
   perShop: number,
   random: Random,
   reserved: readonly string[] = [],
+  keepForSale: ReadonlySet<string> = new Set(),
 ): RandomizeResult {
   const types = new Map(map.nodes.map((node) => [node.id, node.type]));
   const cellTargets = nodeIds.filter((id) => types.get(id) === 'character');
@@ -194,9 +207,12 @@ export function randomize(
   for (const id of cellTargets) {
     setCell(result, id, { ...result[id], characterId: undefined });
   }
+  const keptForSale = new Map<string, string[]>();
   for (const id of shopTargets) {
     oldKeepers.set(id, result[id]?.characterId);
-    setCell(result, id, { ...result[id], characterId: undefined, forSale: undefined });
+    const kept = (result[id]?.forSale ?? []).filter((sold) => keepForSale.has(sold));
+    keptForSale.set(id, kept);
+    setCell(result, id, { ...result[id], characterId: undefined, forSale: kept.length > 0 ? kept : undefined });
   }
   const used = usedCharacters(result);
   for (const id of reserved) {
@@ -291,7 +307,8 @@ export function randomize(
   );
   let forSaleFilled = 0;
   for (const id of shopTargets) {
-    const sold = forSale.splice(0, Math.max(0, perShop)).map((character) => character.id);
+    const kept = keptForSale.get(id) ?? [];
+    const sold = [...kept, ...forSale.splice(0, Math.max(0, perShop - kept.length)).map((character) => character.id)];
     forSaleFilled += sold.length;
     setCell(result, id, { ...result[id], forSale: sold });
   }
@@ -302,8 +319,9 @@ export function randomize(
     cellsLeftEmpty: cellTargets.length - placed.length,
     shops: shopTargets.length,
     forSaleFilled,
-    forSaleLeftEmpty: shopTargets.length * Math.max(0, perShop) - forSaleFilled,
+    forSaleLeftEmpty: Math.max(0, shopTargets.length * Math.max(0, perShop) - forSaleFilled),
     keepersKept,
+    forSaleKept: [...keptForSale.values()].reduce((sum, kept) => sum + kept.length, 0),
   };
 }
 
