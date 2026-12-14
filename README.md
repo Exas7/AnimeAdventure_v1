@@ -54,25 +54,7 @@ funziona anche senza internet. In questo caso servono:
 
 ## Come avviarlo sul tuo PC
 
-### Strada 1, la più semplice: chiedi a un agente AI
-
-Apri questa cartella con un agente AI che lavora sui file del computer
-(per esempio **Claude Code**) e chiedigli quello che ti serve, in
-italiano. Per esempio:
-
-- «Avvia il gioco.»
-- «Crea una nuova mappa sullo sfondo degli Inferi, con 80 caselle.»
-- «Aggiungi Vegeta (scouter) alla lista dei personaggi, tier B.»
-- «Aggiungi una missione: Freezer chiede di battere Zarbon.»
-- «Preparami una puntata pronta da giocare sul Pianeta dei Kaioshin.»
-
-L'agente trova le istruzioni che gli servono nel file `AGENTS.md`.
-
-Un limite da sapere: l'agente prepara i **file** (mappe, puntate, liste di
-personaggi, missioni e domande). Il gioco vero, con regia e stream, lo usi
-tu nell'app, dove quei file si caricano con i tasti «Importa».
-
-### Strada 2: doppio clic sul launcher
+### Su Windows: doppio clic sul launcher
 
 Fai doppio clic su **`Avvia Anime Adventure.bat`**. Ti guida passo per
 passo:
@@ -99,7 +81,7 @@ npm run build
 npm run preview -- --port 5173 --strictPort
 ```
 
-e apri <http://localhost:5173> in Chrome. Oppure chiedi all'agente AI.
+e apri <http://localhost:5173> in Chrome.
 
 ## Le regole
 

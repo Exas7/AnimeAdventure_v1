@@ -208,7 +208,7 @@ export function sheetsPage(
     'trasformazioni vengono da *Dragon Ball Z: Budokai Tenkaichi 3*, con i nomi inglesi del gioco; barre,',
     'potenza e velocità le abbiamo scelte noi, in linea con il gioco. Progetto di fan, non ufficiale.',
     '',
-    '> Questa pagina si genera dalla lista dei personaggi (`personaggi-bt3.csv` e `.xlsx`, in questa',
+    '> Questa pagina si genera dalla lista dei personaggi (`personaggi-bt3.csv`, in questa',
     '> cartella): non modificarla a mano, cambia la lista.',
     '',
     ...rules(settings),

@@ -55,7 +55,7 @@ export function AdvancedSettingsDialog({ catalog, onImportCatalog, onClose }: Ad
           Importa lista personaggi
         </button>
         <p className={styles.note}>
-          Un file CSV con le colonne di docs/personaggi-bt3.xlsx (da Excel: Salva con nome → CSV
+          Un file CSV con le colonne di docs/personaggi-bt3.csv (da Excel: Salva con nome → CSV
           UTF-8). Vale per le partite nuove: partite e puntate già salvate tengono la loro lista.
         </p>
       </section>

@@ -54,8 +54,9 @@ export function SpecialKeepersPanel(props: SpecialKeepersPanelProps) {
       <h3 className={styles.subtitle}>
         Dalla lista dei personaggi
         <InfoButton label="Negozianti della lista">
-          Sono i personaggi con «sì» nella colonna «negoziante» della lista. Si cambiano nel file Excel
-          della lista (docs/personaggi-bt3.xlsx), salvandolo come CSV e reimportandolo{' '}
+          Sono i personaggi con «sì» nella colonna «negoziante» della lista. Si cambiano nel file
+          della lista (docs/personaggi-bt3.csv, si apre con Excel), salvandolo come CSV UTF-8 e
+          reimportandolo{' '}
           {WHERE_TO_IMPORT_CATALOG}.
         </InfoButton>
       </h3>
