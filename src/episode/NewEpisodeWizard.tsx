@@ -19,6 +19,7 @@ import type { ReadyPowerDraft } from '../starters/ReadyPowerForm';
 import { availablePowers, type ReadyPower } from '../starters/readyPowers';
 import { InfoButton } from '../ui/InfoButton';
 import { NumberField } from '../ui/NumberField';
+import { useLeaveWarning } from '../ui/useLeaveWarning';
 import { checkEpisode, checkMissions, emptyCharacterCells } from './checks';
 import type { Episode } from './episodeFile';
 import type { MapOption } from './EpisodeLibraryScreen';
@@ -239,6 +240,8 @@ export function NewEpisodeWizard(props: NewEpisodeWizardProps) {
 
   const steps = { name, mapId, map, content, starters };
   const savedNow = isSavedAs(saved, steps);
+  const unsaved = started && !savedNow;
+  useLeaveWarning(unsaved);
 
   // A double click on the first «Salva» makes one episode (spec 099, 2.5).
   const saving = useRef(false);
@@ -267,7 +270,7 @@ export function NewEpisodeWizard(props: NewEpisodeWizardProps) {
     void props.onDeleteKeeper(id).then((deleted) => deleted && changeKeeper(id, null));
 
   const exit = () => {
-    if (started && !savedNow && !exitAsked) {
+    if (unsaved && !exitAsked) {
       setExitAsked(true);
       return;
     }

@@ -3,7 +3,7 @@ import type { BattleView } from '../battle/playback';
 import { BattleScreen } from '../battle/stream/BattleScreen';
 import { openSyncChannel } from '../sync/channel';
 import type { LiveView } from '../sync/liveView';
-import { requestViewMessage } from '../sync/messages';
+import { requestViewMessage, streamSeenMessage } from '../sync/messages';
 import type { StarterChoiceView } from '../starters/starterChoice';
 import { boardSize } from '../ui/boardModel';
 import { CrashGuard } from '../ui/CrashGuard';
@@ -23,6 +23,10 @@ export function StreamApp() {
   const [heardFromDirector, setHeardFromDirector] = useState(false);
 
   useEffect(() => {
+    // Covered or minimized, Chrome stops drawing this window: the director is told (spec 103).
+    const id = String(Math.random());
+    const tellSeen = () => channel.send(streamSeenMessage(id, document.visibilityState));
+    const tellClosed = () => channel.send(streamSeenMessage(id, 'closed'));
     const channel = openSyncChannel((message) => {
       // A fight goes first; any other message means the fight is over (spec 037, D-058).
       if (message.type === 'view') {
@@ -37,11 +41,21 @@ export function StreamApp() {
       } else if (message.type === 'battle') {
         setBattle(message.battle);
         setHeardFromDirector(true);
+      } else if (message.type === 'requestSeen') {
+        tellSeen();
       }
     });
     // Ask right away, so a stream opened (or reopened) mid-game is up to date.
     channel.send(requestViewMessage());
-    return () => channel.close();
+    tellSeen();
+    document.addEventListener('visibilitychange', tellSeen);
+    window.addEventListener('pagehide', tellClosed);
+    return () => {
+      document.removeEventListener('visibilitychange', tellSeen);
+      window.removeEventListener('pagehide', tellClosed);
+      tellClosed();
+      channel.close();
+    };
   }, []);
 
   // An error while drawing: the audience sees the plain background, and the

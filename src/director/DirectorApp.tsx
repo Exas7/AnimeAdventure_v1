@@ -617,6 +617,10 @@ export function DirectorApp({ phone = false, resumeGame = null }: DirectorAppPro
     window.open(`${window.location.pathname}?view=stream`, 'arkanite-stream', 'popup,width=1280,height=800');
   };
 
+  // What the host does here goes on the stream: the only moments when a covered stream matters (spec 103).
+  const streamInUse =
+    (screen === 'play' && game !== null && !arbitratedGame) || (screen === 'starterChoice' && !arbitratedNewGame);
+
   const messages = (
     <MessageBar
       warnings={session.warnings}
@@ -630,6 +634,8 @@ export function DirectorApp({ phone = false, resumeGame = null }: DirectorAppPro
       onCloseError={session.clearError}
       notice={startNotice}
       onCloseNotice={() => setStartNotice([])}
+      streamCovered={session.streamCovered && streamInUse}
+      onCloseStreamCovered={session.closeStreamCovered}
     />
   );
 

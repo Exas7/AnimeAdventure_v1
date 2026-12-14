@@ -12,6 +12,9 @@ interface MessageBarProps {
   /** Information that stays until closed, e.g. what changed when an episode started. */
   notice?: string[];
   onCloseNotice?: () => void;
+  /** The audience sees a still picture: the stream is covered or minimized (spec 103). */
+  streamCovered?: boolean;
+  onCloseStreamCovered?: () => void;
 }
 
 /**
@@ -20,13 +23,15 @@ interface MessageBarProps {
  * moving the board, and let the mouse through to it (spec 016).
  */
 export function MessageBar(props: MessageBarProps) {
-  const { warnings, pending = [], error, onCloseError, notice = [] } = props;
-  if (warnings.length === 0 && pending.length === 0 && !error && notice.length === 0) {
+  const { warnings, pending = [], error, onCloseError, notice = [], streamCovered = false } = props;
+  const others = warnings.length > 0 || pending.length > 0 || error !== null || notice.length > 0;
+  if (!others && !streamCovered) {
     return null;
   }
   return (
     <div className={styles.anchor}>
-      <div className={styles.bar} aria-live="polite">
+      {/* The warning on the stream may stay long: alone, it takes only the room of its text (spec 103). */}
+      <div className={`${styles.bar} ${others ? '' : styles.short}`} aria-live="polite">
         {pending.length > 0 && (
           <div className={styles.pending}>
             {pending.map((warning) => (
@@ -38,6 +43,16 @@ export function MessageBar(props: MessageBarProps) {
                 : 'Clicca di nuovo sullo stesso punto per farlo comunque.'}
             </p>
           </div>
+        )}
+        {streamCovered && (
+          <p className={styles.error}>
+            <span>
+              ⚠ Stream coperto: il pubblico vede un&apos;immagine ferma. Lascia in vista un pezzo della finestra.
+            </span>
+            <button onClick={props.onCloseStreamCovered} aria-label="Chiudi avviso">
+              ×
+            </button>
+          </p>
         )}
         {error && (
           <p className={styles.error}>

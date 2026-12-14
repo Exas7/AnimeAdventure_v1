@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { GameMap, NodeType } from '../engine';
 import { boardSize } from '../ui/boardModel';
+import { useLeaveWarning } from '../ui/useLeaveWarning';
 import { BACKGROUNDS } from './backgroundAssets';
 import type { BackgroundAsset } from './backgrounds';
 import { EditorCanvas, type Tool } from './EditorCanvas';
@@ -69,6 +70,7 @@ export function MapEditor(props: MapEditorProps) {
   const size = boardSize(map);
   const [view, setView] = useState<ViewBox>(() => fullView(initialMap));
   const dirty = map !== savedMap;
+  useLeaveWarning(dirty);
   const issues = checkMap(map);
 
   // A new background changes the proportions: show the whole map again.

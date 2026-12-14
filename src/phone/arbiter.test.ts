@@ -22,6 +22,7 @@ import {
   retryChoice,
   rewardsDue,
   sendAwayChoices,
+  showdownOpened,
   showdownWinner,
 } from './arbiter';
 
@@ -209,6 +210,34 @@ describe('the showdown (spec 052, criterion 5)', () => {
 
     const bothSwaps = play(sixthNotSentAway, { type: 'removeCharacter', player: 'p2', characterId: 'char-e' });
     expect(phoneShowdownDue(currentState(bothSwaps))).toBe(true);
+  });
+
+  it('opens only when a turn ends, not when the teams are completed (spec 102, criterion 1)', () => {
+    const add = (player: 'p1' | 'p2', characterId: string): GameAction => ({ type: 'addCharacter', player, characterId });
+    const swapped = play(
+      start(),
+      ...['char-a', 'char-b', 'char-c', 'char-d'].map((id) => add('p1', id)),
+      ...['char-e', 'char-f', 'char-g', 'char-h'].map((id) => add('p2', id)),
+      add('p1', 'keeper-1'),
+      { type: 'removeCharacter', player: 'p1', characterId: 'char-a' },
+      { type: 'endTurn' },
+      add('p2', 'keeper-2'),
+      { type: 'removeCharacter', player: 'p2', characterId: 'char-e' },
+    );
+    expect(phoneShowdownDue(currentState(swapped))).toBe(true);
+    expect(currentState(swapped).actions.used).toBe(0);
+    expect(showdownOpened(swapped)).toBe(false);
+
+    const ended = play(swapped, { type: 'endTurn' });
+    expect(showdownOpened(ended)).toBe(true);
+  });
+
+  it('is still open after the teams change order in it (spec 102, criterion 3)', () => {
+    const together = play(start(), { type: 'addCharacter', player: 'p1', characterId: 'char-a' }, { type: 'placePawn', player: 'p2', nodeId: 's1' });
+    expect(showdownOpened(together)).toBe(false);
+    const ended = play(together, { type: 'endTurn' });
+    expect(showdownOpened(ended)).toBe(true);
+    expect(showdownOpened(play(ended, { type: 'swapTeam', player: 'p1', a: 0, b: 1 }))).toBe(true);
   });
 
   it('after the sixth, anyone but the starter may be sent away (spec 061, 2.3)', () => {

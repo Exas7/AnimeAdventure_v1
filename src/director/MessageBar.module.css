@@ -25,6 +25,12 @@
   pointer-events: none;
 }
 
+.short {
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  padding: 4px;
+}
+
 .bar button {
   pointer-events: auto;
 }

@@ -34,8 +34,8 @@ missioni, e una mossa fuori regola dà un avviso, ma con un secondo clic si fa l
 - È lo scontro finale fra le due squadre: chi lo vince vince la partita. Si apre da solo a fine turno con le
   due pedine sulla stessa casella.
 - In regia chi conduce può chiuderlo e continuare; con le squadre complete lo apre a mano.
-- Nella partita PvP / PvIA e sul telefono si apre da solo anche quando tutti e due hanno preso il sesto
-  personaggio e hanno la squadra completa, e l'app simula lo scontro.
+- Nella partita PvP / PvIA e sul telefono si apre da solo, sempre a fine turno, anche quando tutti e due
+  hanno preso il sesto personaggio e hanno la squadra completa, e l'app simula lo scontro.
 
 ## Le monete
 

@@ -18,6 +18,8 @@ import { keepForRescue } from './rescue';
 import { openSyncChannel, type SyncChannel } from '../sync/channel';
 import { directorMessage, isShowing } from '../sync/directorMessage';
 import type { Overlay } from '../sync/liveView';
+import { requestSeenMessage } from '../sync/messages';
+import { isStreamCovered, withStream, type StreamWindows } from '../sync/streamSeen';
 import { readStreamLayout, writeStreamLayout, type StreamLayout } from '../sync/streamLayout';
 import type { BattleView } from '../battle/playback';
 import type { StarterChoiceView } from '../starters/starterChoice';
@@ -28,6 +30,8 @@ const NOTIFICATION_MS = 6000;
 /** Warnings for the host disappear after this time, or at the next action. */
 const WARNING_MS = 6000;
 const AUTOSAVE_DELAY_MS = 400;
+/** Passing from a window to another covers the stream for a moment: no warning for that (spec 103). */
+const COVERED_DELAY_MS = 1500;
 
 export interface GameSession {
   game: Game | null;
@@ -35,6 +39,10 @@ export interface GameSession {
   layout: StreamLayout;
   warnings: Warning[];
   error: string | null;
+  /** The stream is fully covered or minimized: the audience sees a still picture (spec 103). */
+  streamCovered: boolean;
+  /** «×» on that warning: gone until the stream is covered again. */
+  closeStreamCovered(): void;
   /**
    * Applies a host action; returns the new game, or null if it failed.
    * `alreadyShown`: warnings the host just confirmed, not to be shown again.
@@ -83,6 +91,8 @@ export function useGameSession(): GameSession {
   const [starterChoice, setStarterChoice] = useState<StarterChoiceView | null>(null);
   const [battle, setBattle] = useState<BattleView | null>(null);
   const [highlight, setHighlight] = useState<string[] | null>(null);
+  const [streams, setStreams] = useState<StreamWindows>(() => new Map());
+  const [streamCovered, setStreamCovered] = useState(false);
   const [warnings, setWarnings] = useState<Warning[]>([]);
   const [error, setError] = useState<string | null>(null);
   // What "Ripeti" can bring back: kept in this session only, never saved (spec 021).
@@ -209,9 +219,13 @@ export function useGameSession(): GameSession {
         if (answer) {
           channel.send(answer);
         }
+      } else if (message.type === 'streamSeen') {
+        setStreams((windows) => withStream(windows, message.stream, message.seen));
       }
     });
     channelRef.current = channel;
+    // The streams already open tell how they are.
+    channel.send(requestSeenMessage());
     return () => {
       channelRef.current = null;
       channel.close();
@@ -228,6 +242,17 @@ export function useGameSession(): GameSession {
       showingRef.current = isShowing(message);
     }
   }, [game, overlay, layout, starterChoice, battle, highlight]);
+
+  // --- The stream covered by other windows (spec 103) ------------------------
+  const covered = isStreamCovered(streams);
+  useEffect(() => {
+    if (!covered) {
+      setStreamCovered(false);
+      return undefined;
+    }
+    const timer = window.setTimeout(() => setStreamCovered(true), COVERED_DELAY_MS);
+    return () => window.clearTimeout(timer);
+  }, [covered]);
 
   // --- Automatic save (D-011) ----------------------------------------------
   useEffect(() => {
@@ -291,6 +316,8 @@ export function useGameSession(): GameSession {
     layout,
     warnings,
     error,
+    streamCovered,
+    closeStreamCovered: () => setStreamCovered(false),
     perform,
     undo,
     redo,

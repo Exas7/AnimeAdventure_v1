@@ -49,6 +49,7 @@ import {
   retryChoice,
   rewardsDue,
   sendAwayChoices,
+  showdownOpened,
   showdownWinner,
 } from './arbiter';
 import { PhoneFight, type PhoneFightSetup } from './PhoneFight';
@@ -182,10 +183,10 @@ export function PhoneGame({ session, game, phone, onMenu, onGameOver }: PhoneGam
     // setMessage only stores the alert.
   }, [notifications, aiTurn]);
 
-  // An end of turn left a showdown due when the page closed: it opens again (spec 052, 2.9).
+  // The AI ended its turn, or the page closed with the showdown open: it opens (spec 052, 2.9; spec 102, 2.1).
   const { setOverlay } = session;
   const showdownOpen = overlay?.kind === 'showdown';
-  const due = phoneShowdownDue(state) && state.actions.used === 0 && game.history.length > 1;
+  const due = showdownOpened(game);
   useEffect(() => {
     if (due && !showdownOpen && !passTo && !aiSummary) {
       setOverlay({ kind: 'showdown' });

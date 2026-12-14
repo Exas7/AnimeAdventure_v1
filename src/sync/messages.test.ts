@@ -9,8 +9,10 @@ import { seededRandom } from '../battle/random';
 import {
   battleMessage,
   parseSyncMessage,
+  requestSeenMessage,
   requestViewMessage,
   starterChoiceMessage,
+  streamSeenMessage,
   viewMessage,
 } from './messages';
 
@@ -61,6 +63,13 @@ describe('messages between windows (spec 003, criterion 5)', () => {
     expect(parseSyncMessage(battleMessage(null))).toEqual(battleMessage(null));
     expect(parseSyncMessage({ app: 'arkanite', type: 'battle', battle: { shown: 1 } })).toBeNull();
     expect(parseSyncMessage({ app: 'arkanite', type: 'battle' })).toBeNull();
+  });
+
+  it('carries whether the stream can be seen (spec 103)', () => {
+    expect(parseSyncMessage(requestSeenMessage())).toEqual(requestSeenMessage());
+    expect(parseSyncMessage(streamSeenMessage('a', 'hidden'))).toEqual(streamSeenMessage('a', 'hidden'));
+    expect(parseSyncMessage({ app: 'arkanite', type: 'streamSeen', stream: 'a', seen: 'maybe' })).toBeNull();
+    expect(parseSyncMessage({ app: 'arkanite', type: 'streamSeen', seen: 'hidden' })).toBeNull();
   });
 
   it('ignores malformed messages or messages from another app', () => {

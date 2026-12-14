@@ -100,9 +100,9 @@ partita.
 - Lo showdown si apre da solo a fine turno, quando le due pedine sono
   sulla stessa casella.
 - In regia chi conduce lo può aprire anche a mano, con le squadre
-  complete. Nella partita PvP / PvIA e sul telefono si apre da solo anche
-  quando tutti e due hanno la squadra completa e hanno già preso il sesto
-  personaggio (vedi «La squadra»).
+  complete. Nella partita PvP / PvIA e sul telefono si apre da solo, sempre
+  a fine turno, anche quando tutti e due hanno la squadra completa e hanno
+  già preso il sesto personaggio (vedi «La squadra»).
 - Nella schermata dello showdown tocca due personaggi della stessa
   squadra per scambiarli di posto.
 
@@ -239,7 +239,10 @@ che hai.
 - **Puntate**: per preparare in anticipo una partita, con personaggi e
   missioni scelti da te.
 - **Editor delle mappe**: per disegnare mappe nuove sugli sfondi.
-- **Apri stream** (in regia): apre la finestra per gli spettatori.
+- **Apri stream** (in regia): apre la finestra per gli spettatori. In OBS
+  catturala con «Cattura finestra» (non «Sorgente browser») e premi F11
+  per togliere la barra dell'indirizzo. Non coprirla del tutto e non
+  ridurla a icona: l'immagine si ferma, e la regia ti avvisa.
 - **Layout dello stream** (in regia): cosa si vede sotto la mappa. Intero,
   Ridotto e Mini mostrano sempre monete e oggetti dei due giocatori; «Solo
   mappa» lascia il posto alle grafiche del canale.

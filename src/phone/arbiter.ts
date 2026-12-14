@@ -213,14 +213,24 @@ export function fightResults(
 }
 
 /**
- * The showdown opens by itself at the end of a turn with both pawns on one
- * cell (D-029), or when both players made the swap of the sixth character
- * and have a full team (spec 052, 2.9; spec 061, D-091).
+ * What opens the showdown, looked at when a turn ends: both pawns on one cell
+ * (D-029), or both players made the swap of the sixth character and have a
+ * full team (spec 052, 2.9; spec 061, D-091).
  */
 export function phoneShowdownDue(state: GameState): boolean {
   const { p1, p2 } = state.players;
   const swapped = (player: typeof p1) => player.sixthTaken === true && player.team.length === TEAM_SIZE;
   return p1.position === p2.position || (swapped(p1) && swapped(p2));
+}
+
+/**
+ * Whether the last end of turn opened the showdown (spec 102, 2.1; D-117).
+ * Nothing of the turn now in progress counts: who completes the teams plays
+ * the turn to its end.
+ */
+export function showdownOpened(game: Game): boolean {
+  const ended = [...game.history].reverse().find((entry) => entry.action.type === 'endTurn');
+  return ended !== undefined && phoneShowdownDue(ended.state);
 }
 
 /** Sent away after the sixth (spec 061, 2.3): anyone of the team but the starter. */

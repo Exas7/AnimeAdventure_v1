@@ -28,6 +28,7 @@ import { CellContentForm } from '../ui/CellContentForm';
 import { ChallengeScreen } from '../ui/ChallengeScreen';
 import { NumberField } from '../ui/NumberField';
 import { TextField } from '../ui/TextField';
+import { useLeaveWarning } from '../ui/useLeaveWarning';
 import { availableKeepers, keepersUsedIn } from '../catalog/specialKeepers';
 import { PlayerProposals } from '../starters/PlayerProposals';
 import {
@@ -145,6 +146,7 @@ export function EpisodeEditor(props: EpisodeEditorProps) {
     apply(areEmpty(next) ? rest : { ...rest, starters: next });
   };
   const dirty = episode !== savedEpisode || unsavedCell !== null;
+  useLeaveWarning(dirty);
   const issues = [...checkEpisode(content, known, map), ...checkMissions(content, known)];
   const mapIssues = checkMap(map);
   // Character cells left empty become passage cells in a game (D-023).
