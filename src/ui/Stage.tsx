@@ -7,6 +7,7 @@ import {
   type GameMap,
   type GameState,
   type ItemDefinition,
+  type PawnLook,
   type PlayerId,
 } from '../engine';
 import type { Overlay } from '../sync/liveView';
@@ -23,6 +24,8 @@ interface StageProps {
   catalog: Character[];
   items: ItemDefinition[];
   state: GameState;
+  /** Players with a pawn with a face (spec 104). */
+  pawns?: Partial<Record<PlayerId, PawnLook>>;
   overlay: Overlay | null;
   // Everything below is for the director window only.
   /** The overlay is the director's preview, not seen on the stream (D-032). */
@@ -79,6 +82,7 @@ export function Stage(props: StageProps) {
         map={map}
         catalog={catalog}
         state={state}
+        pawns={props.pawns}
         onNodeClick={props.onNodeClick}
         onNodeDoubleClick={props.onNodeDoubleClick}
         onNodeMenu={props.onNodeMenu}

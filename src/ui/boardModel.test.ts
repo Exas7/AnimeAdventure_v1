@@ -10,8 +10,11 @@ import {
   type Game,
   type GameAction,
 } from '../engine';
+import { facePawnShape } from '../pawns/figure';
 import {
   PAWN_HALF_WIDTH,
+  RING_GAP,
+  RING_STEP,
   boardView,
   contentView,
   edgePath,
@@ -186,6 +189,50 @@ describe('pawns (spec 003, criterion 3)', () => {
 });
 
 describe('humanoid pawns and dropping them (spec 016)', () => {
+  it('a pawn with a face carries its look and a ring around its cell (spec 104, 2.4)', () => {
+    const game = createGame(testSetup());
+    const state = currentState(game);
+    const view = boardView(game.map, game.catalog, state, state.currentPlayer, { p1: { name: 'Sabaku no Maiku', faceData: 'data:image/webp;base64,AA', bodyId: 'goku' } });
+    const [p1, p2] = view.pawns;
+    const s1 = view.nodes.find((node) => node.id === p1?.nodeId);
+    expect(p1?.look).toEqual({ name: 'Sabaku no Maiku', faceData: 'data:image/webp;base64,AA', bodyId: 'goku' });
+    expect(p2?.look).toBeUndefined();
+    expect(p1?.ring).toEqual({ x: s1?.x, y: s1?.y, radius: (s1?.radius ?? 0) + RING_GAP });
+    expect(p2?.ring.radius).toBeGreaterThan(0);
+  });
+
+  it('too high for the board, a pawn with a face stands beside its cell: G1 left, G2 right', () => {
+    const game = play(createGame(testSetup()), { type: 'placePawn', player: 'p2', nodeId: 'c1' });
+    const atTop = (x: number) => ({
+      ...game,
+      map: { ...game.map, nodes: game.map.nodes.map((node) => (node.id === 'c1' || node.id === 's1' ? { ...node, x, y: 0.03 } : node)) },
+    });
+    const looks = { p1: { name: 'S', faceData: 'data:image/webp;base64,AA', bodyId: 'goku' }, p2: { name: 'S', faceData: 'data:image/webp;base64,AA', bodyId: 'goku' } };
+    const viewAt = (x: number) => {
+      const g = atTop(x);
+      const state = currentState(g);
+      return boardView(g.map, g.catalog, state, state.currentPlayer, looks);
+    };
+    const middle = viewAt(0.5);
+    const [p1, p2] = middle.pawns;
+    expect(p1?.x).toBeLessThan((p1?.ring.x ?? 0) - (p1?.ring.radius ?? 0));
+    expect(p2?.x).toBeGreaterThan((p2?.ring.x ?? 0) + (p2?.ring.radius ?? 0));
+    expect(p1?.y).toBeGreaterThanOrEqual(facePawnShape().height);
+    expect(p1?.ring.y).toBeLessThan(facePawnShape().height);
+    // In the top left corner there is no room on the left: G1 goes to the right.
+    const [corner] = viewAt(0.01).pawns;
+    expect(corner?.x).toBeGreaterThan((corner?.ring.x ?? 0) + (corner?.ring.radius ?? 0));
+  });
+
+  it('on one cell the rings go one inside the other, and face pawns stand apart by their width', () => {
+    const game = play(createGame(testSetup()), { type: 'placePawn', player: 'p2', nodeId: 's1' });
+    const state = currentState(game);
+    const view = boardView(game.map, game.catalog, state, state.currentPlayer, { p2: { name: 'Sabaku no Maiku', faceData: 'data:image/webp;base64,AA', bodyId: 'goku' } });
+    const [first, second] = view.pawns;
+    expect((first?.ring.radius ?? 0) - (second?.ring.radius ?? 0)).toBe(RING_STEP);
+    expect(Math.abs((first?.x ?? 0) - (second?.x ?? 0))).toBeGreaterThanOrEqual(2 * facePawnShape().halfWidth);
+  });
+
   it('two pawns on the same cell stand apart by at least their width', () => {
     const game = play(createGame(testSetup()), { type: 'placePawn', player: 'p2', nodeId: 's1' });
     const [first, second] = viewOf(game).pawns;

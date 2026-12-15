@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   cellMission,
   cellNumber,
@@ -30,6 +30,9 @@ import { NumberField } from '../ui/NumberField';
 import { TextField } from '../ui/TextField';
 import { useLeaveWarning } from '../ui/useLeaveWarning';
 import { availableKeepers, keepersUsedIn } from '../catalog/specialKeepers';
+import { PawnChooser } from '../pawns/PawnChooser';
+import { availablePeople, episodePawns, type PawnChoices } from '../pawns/pawns';
+import { usePeople } from '../pawns/usePeople';
 import { PlayerProposals } from '../starters/PlayerProposals';
 import {
   areEmpty,
@@ -106,7 +109,7 @@ export function EpisodeEditor(props: EpisodeEditorProps) {
   const [perShop, setPerShop] = useState(DEFAULT_PER_SHOP);
   // Modes (spec 015, spec 025): characters on the map as in a game, the map
   // itself, or the starters proposed to the players.
-  const [mode, setMode] = useState<'content' | 'map' | 'starters'>('content');
+  const [mode, setMode] = useState<'content' | 'map' | 'pawns' | 'starters'>('content');
   // The phone (spec 054): buttons instead of wheel and keys.
   const [phone] = useState(isPhoneVersion);
   const [multiSelect, setMultiSelect] = useState(false);
@@ -128,11 +131,24 @@ export function EpisodeEditor(props: EpisodeEditorProps) {
   const allKeepers = useMemo(() => [...keepers.library, ...keepers.onlyInEpisode], [keepers]);
   const known = useMemo(() => [...catalog, ...allKeepers], [catalog, allKeepers]);
   const onlyInEpisode = useMemo(() => keepers.onlyInEpisode.map((keeper) => keeper.id), [keepers]);
-  // What gets saved or exported keeps a copy of the special shopkeepers in use (D-035).
+  // The people of the pawns (spec 104): the browser's, then the episode's copies of the others.
+  const showPeopleError = useCallback((text: string) => setMessage({ kind: 'warning', text }), []);
+  const peopleLibrary = usePeople(showPeopleError);
+  const people = useMemo(
+    () => availablePeople(peopleLibrary.people, initialEpisode.pawns?.people ?? []),
+    [peopleLibrary.people, initialEpisode.pawns],
+  );
+  /** The episode with these pawns, and copies of the people they use as they are now (D-118). */
+  const withPawns = (draft: Episode, choices: PawnChoices): Episode => {
+    const { pawns: _previous, ...rest } = draft;
+    const pawns = episodePawns(choices, people);
+    return pawns ? { ...rest, pawns } : rest;
+  };
+  // What gets saved or exported keeps a copy of the special shopkeepers (D-035) and people (D-118) in use.
   const withKeeperCopies = (draft: Episode): Episode => {
     const { keepers: _previous, ...rest } = draft;
     const used = keepersUsedIn(draft.content, allKeepers);
-    return used.length > 0 ? { ...rest, keepers: used } : rest;
+    return withPawns(used.length > 0 ? { ...rest, keepers: used } : rest, draft.pawns?.choices ?? {});
   };
 
   const episode = history.present;
@@ -395,6 +411,18 @@ export function EpisodeEditor(props: EpisodeEditorProps) {
             Mappa
           </button>
           <button
+            className={mode === 'pawns' ? mapStyles.active : undefined}
+            aria-pressed={mode === 'pawns'}
+            onClick={() => {
+              keepOpenCell();
+              setMode('pawns');
+              setPreview(null);
+              setPickingFor(null);
+            }}
+          >
+            Pedine
+          </button>
+          <button
             className={mode === 'starters' ? mapStyles.active : undefined}
             aria-pressed={mode === 'starters'}
             onClick={() => {
@@ -511,11 +539,21 @@ export function EpisodeEditor(props: EpisodeEditorProps) {
         {/* The stage's button style is for the scene over the map; the proposals keep their own. */}
         <div
           className={`${mapStyles.canvasArea} ${
-            mode === 'starters' || (mode === 'content' && listView) ? '' : styles.stage
+            mode === 'starters' || mode === 'pawns' || (mode === 'content' && listView) ? '' : styles.stage
           }`}
         >
           {fold.reopen}
-          {mode === 'starters' ? (
+          {mode === 'pawns' ? (
+            <div className={styles.pawns}>
+              <PawnChooser
+                people={people}
+                library={peopleLibrary}
+                choices={episode.pawns?.choices ?? {}}
+                onChange={(choices) => apply(withPawns(episode, choices))}
+                showError={showPeopleError}
+              />
+            </div>
+          ) : mode === 'starters' ? (
             <div className={styles.starters}>
               {(['p1', 'p2'] as const).map((player) => (
                 <PlayerProposals

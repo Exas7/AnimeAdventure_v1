@@ -1,6 +1,7 @@
 import type { Character, GameMap } from '../engine';
 import { keepersUsedIn } from '../catalog/specialKeepers';
 import { WHERE_TO_IMPORT_CATALOG } from '../director/startMenu';
+import { episodePawns, type PawnChoices, type Person } from '../pawns/pawns';
 import { areEmpty, type StarterProposals } from '../starters/proposals';
 import type { Episode } from './episodeFile';
 import type { Content } from './fill';
@@ -15,6 +16,7 @@ export interface WizardSteps {
   map: GameMap | null;
   content: Content | null;
   starters: StarterProposals;
+  pawns: PawnChoices;
 }
 
 /** The steps as they were when the episode went into the library, and its code there. */
@@ -31,7 +33,8 @@ export function isSavedAs(saved: SavedSteps | null, now: WizardSteps): boolean {
     saved.steps.mapId === now.mapId &&
     saved.steps.map === now.map &&
     saved.steps.content === now.content &&
-    saved.steps.starters === now.starters
+    saved.steps.starters === now.starters &&
+    saved.steps.pawns === now.pawns
   );
 }
 
@@ -137,20 +140,23 @@ export interface EpisodeDraft {
   map: GameMap;
   content: Content;
   starters: StarterProposals;
+  pawns?: PawnChoices;
 }
 
 /**
  * The episode the guided creation saves: map, name, the proposed starters
  * (left out if none was set) and the content of "Randomizza", with copies of
- * the special shopkeepers it uses (D-035).
+ * the special shopkeepers it uses (D-035) and of the people of its pawns (D-118).
  */
-export function newEpisode(draft: EpisodeDraft, specialKeepers: Character[]): Episode {
+export function newEpisode(draft: EpisodeDraft, specialKeepers: Character[], people: Person[] = []): Episode {
   const keepers = keepersUsedIn(draft.content, specialKeepers);
+  const pawns = episodePawns(draft.pawns ?? {}, people);
   return {
     name: draft.name.trim() || 'Puntata senza nome',
     map: draft.map,
     content: draft.content,
     ...(keepers.length > 0 ? { keepers } : {}),
     ...(areEmpty(draft.starters) ? {} : { starters: draft.starters }),
+    ...(pawns ? { pawns } : {}),
   };
 }

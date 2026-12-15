@@ -4,6 +4,10 @@ import { fullView, type ViewBox } from '../editor/viewBox';
 import type { CatalogMission, QuestionEntry } from '../missions/catalog';
 import { missionRows } from '../missions/missionList';
 import { MissionTable } from '../missions/MissionTable';
+import { PawnChooser } from '../pawns/PawnChooser';
+import { PAWN_BODIES } from '../pawns/figure';
+import { pawnSummary, type PawnChoices } from '../pawns/pawns';
+import { usePeople } from '../pawns/usePeople';
 import { PlayerProposals } from '../starters/PlayerProposals';
 import { PowerDialog } from '../starters/PowerDialog';
 import {
@@ -81,6 +85,7 @@ interface NewEpisodeWizardProps {
 const STEPS = [
   'Prima di cominciare',
   'Mappa e nome',
+  'Pedine',
   'Starter',
   'Negozi',
   'Personaggi e missioni',
@@ -99,6 +104,8 @@ export function NewEpisodeWizard(props: NewEpisodeWizardProps) {
   const [loadedMapId, setLoadedMapId] = useState<string | null>(null);
   const [name, setName] = useState('');
   const [starters, setStarters] = useState(emptyProposals);
+  const [pawns, setPawns] = useState<PawnChoices>({});
+  const people = usePeople(props.showError);
   const [perShop, setPerShop] = useState(DEFAULT_PER_SHOP);
   const [content, setContent] = useState<Content | null>(null);
   // What each "Randomizza" did, under its button (spec 030, 2.2).
@@ -227,7 +234,7 @@ export function NewEpisodeWizard(props: NewEpisodeWizardProps) {
     setStep(STEPS.length - 1);
   };
 
-  const episode = map && content ? newEpisode({ name, map, content, starters }, props.specialKeepers) : null;
+  const episode = map && content ? newEpisode({ name, map, content, starters, pawns }, props.specialKeepers, people.people) : null;
   const guides = map && content
     ? [
         ...checkEpisode(content, known, map).map((issue) => issue.message),
@@ -238,7 +245,7 @@ export function NewEpisodeWizard(props: NewEpisodeWizardProps) {
       ]
     : [];
 
-  const steps = { name, mapId, map, content, starters };
+  const steps = { name, mapId, map, content, starters, pawns };
   const savedNow = isSavedAs(saved, steps);
   const unsaved = started && !savedNow;
   useLeaveWarning(unsaved);
@@ -324,7 +331,7 @@ export function NewEpisodeWizard(props: NewEpisodeWizardProps) {
               <InfoButton label="Prima di cominciare">
                 Le librerie valgono per tutte le puntate. Se ne manca una puoi andare avanti lo stesso:
                 la puntata verrà più povera. Qui sotto puoi sistemare missioni e domande; poteri e
-                negozianti si aggiungono ai passi 3 e 4.
+                negozianti si aggiungono ai passi 4 e 5.
               </InfoButton>
             </h2>
             <div className={styles.buttons}>
@@ -402,6 +409,19 @@ export function NewEpisodeWizard(props: NewEpisodeWizardProps) {
 
         {step === 2 && (
           <>
+            <h2 className={styles.stepTitle}>Pedine dei giocatori</h2>
+            <PawnChooser
+              people={people.people}
+              library={people}
+              choices={pawns}
+              onChange={setPawns}
+              showError={props.showError}
+            />
+          </>
+        )}
+
+        {step === 3 && (
+          <>
             <h2 className={styles.stepTitle}>
               Starter proposti
               <InfoButton label="Starter proposti">
@@ -438,7 +458,7 @@ export function NewEpisodeWizard(props: NewEpisodeWizardProps) {
           </>
         )}
 
-        {step === 3 && (
+        {step === 4 && (
           <>
             <h2 className={styles.stepTitle}>
               Negozi
@@ -482,14 +502,14 @@ export function NewEpisodeWizard(props: NewEpisodeWizardProps) {
           </>
         )}
 
-        {step === 4 && (
+        {step === 5 && (
           <>
             <h2 className={styles.stepTitle}>
               Personaggi e missioni
               <InfoButton label="Personaggi e missioni">
                 «Randomizza personaggi e missioni» riempie tutte le Caselle personaggio: i più deboli
                 vicino alle partenze, i più forti lontano e dietro i percorsi bloccati, in equilibrio tra i
-                due lati; per ognuno una missione del catalogo adatta al posto. I negozi del passo 4
+                due lati; per ognuno una missione del catalogo adatta al posto. I negozi del passo 5
                 restano; se sono ancora vuoti, li riempie anche. Si può ripetere finché il risultato non
                 piace; i ritocchi a mano si fanno poi nell'editor. Sulla mappa la rotellina ingrandisce,
                 trascinare la sposta e «Adatta» la mostra intera.
@@ -514,7 +534,7 @@ export function NewEpisodeWizard(props: NewEpisodeWizardProps) {
           </>
         )}
 
-        {step === 5 && (
+        {step === 6 && (
           <>
             <h2 className={styles.stepTitle}>Fine</h2>
             <ul className={styles.recap}>
@@ -523,6 +543,9 @@ export function NewEpisodeWizard(props: NewEpisodeWizardProps) {
               </li>
               <li>
                 <strong>Mappa:</strong> {map?.name ?? 'non scelta'}
+              </li>
+              <li>
+                <strong>Pedine:</strong> {pawnSummary(pawns, people.people, PAWN_BODIES)}
               </li>
               <li>
                 <strong>Starter proposti:</strong>{' '}
@@ -539,10 +562,10 @@ export function NewEpisodeWizard(props: NewEpisodeWizardProps) {
                   .join(' · ')}
               </li>
               <li>
-                <strong>Negozi:</strong> {shopSummary[0] ?? cellSummary.find((line) => line.includes('negozi')) ?? 'non ancora: torna al passo 4'}
+                <strong>Negozi:</strong> {shopSummary[0] ?? cellSummary.find((line) => line.includes('negozi')) ?? 'non ancora: torna al passo 5'}
               </li>
               <li>
-                <strong>Personaggi e missioni:</strong> {cellSummary[0] ?? 'non ancora: torna al passo 5'}
+                <strong>Personaggi e missioni:</strong> {cellSummary[0] ?? 'non ancora: torna al passo 6'}
               </li>
             </ul>
             {saved && savedNow ? (
@@ -561,7 +584,7 @@ export function NewEpisodeWizard(props: NewEpisodeWizardProps) {
                 {saved && episode && (
                   <span className={styles.small}>La puntata è cambiata dopo il salvataggio.</span>
                 )}
-                {!episode && <span className={styles.small}>Serve almeno la mappa e «Randomizza» (passo 5).</span>}
+                {!episode && <span className={styles.small}>Serve almeno la mappa e «Randomizza» (passo 6).</span>}
               </div>
             )}
           </>

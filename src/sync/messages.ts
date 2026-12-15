@@ -1,3 +1,4 @@
+import { looksLikeGamePawns } from '../pawns/pawns';
 import type { BattleView } from '../battle/playback';
 import { looksLikeStarterChoiceView, type StarterChoiceView } from '../starters/starterChoice';
 import type { LiveView } from './liveView';
@@ -87,8 +88,9 @@ function looksLikeLiveView(value: unknown): value is Omit<LiveView, 'layout'> & 
   if (!isRecord(value)) {
     return false;
   }
-  const { map, catalog, state } = value;
+  const { map, catalog, state, pawns } = value;
   return (
+    (pawns === undefined || looksLikeGamePawns(pawns)) &&
     isRecord(map) &&
     Array.isArray(map.nodes) &&
     Array.isArray(map.edges) &&

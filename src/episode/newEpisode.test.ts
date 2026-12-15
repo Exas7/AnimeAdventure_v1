@@ -12,7 +12,7 @@ const characters = [
 ];
 
 describe('saved, or changed after the save (spec 097, criterion 8)', () => {
-  const steps: WizardSteps = { name: 'Nameck · 1', mapId: 'm1', map: newMap('Nameck'), content: {}, starters: emptyProposals() };
+  const steps: WizardSteps = { name: 'Nameck · 1', mapId: 'm1', map: newMap('Nameck'), content: {}, starters: emptyProposals(), pawns: {} };
   const saved = { id: 'e1', steps };
 
   it('the same values are saved; before the first save nothing is', () => {
@@ -27,6 +27,7 @@ describe('saved, or changed after the save (spec 097, criterion 8)', () => {
       { map: newMap('Nameck') },
       { content: {} },
       { starters: withProposal(steps.starters, 'p1', 0, { characterId: 'krilin', powers: [] }) },
+      { pawns: { p1: { personId: 'persona-s', faceId: 'f1', bodyId: 'goku' } } },
     ];
     for (const change of changes) {
       expect(isSavedAs(saved, { ...steps, ...change })).toBe(false);

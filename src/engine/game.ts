@@ -66,6 +66,7 @@ export function createGame(setup: GameSetup): Game {
     map,
     catalog,
     items,
+    ...(setup.pawns ? { pawns: deepCopy(setup.pawns) } : {}),
     history: [
       {
         action: { type: 'startGame' },

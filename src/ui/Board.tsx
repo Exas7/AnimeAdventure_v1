@@ -6,7 +6,8 @@ import {
   type MouseEvent,
   type PointerEvent as ReactPointerEvent,
 } from 'react';
-import type { Character, GameMap, GameState, PlayerId, Point } from '../engine';
+import type { Character, GameMap, GameState, PawnLook, PlayerId, Point } from '../engine';
+import { FacePawn } from '../pawns/FacePawn';
 import {
   CELL_HIT_RADIUS,
   PAWN_BODY_PATH,
@@ -31,6 +32,8 @@ interface BoardProps {
   map: GameMap;
   catalog: Character[];
   state: GameState;
+  /** Players with a pawn with a face (spec 104); the others keep the little figure. */
+  pawns?: Partial<Record<PlayerId, PawnLook>>;
   /** Director only: the board is read-only when these are missing (stream). */
   onNodeClick?: (nodeId: string) => void;
   /** Director only, outside edit mode: the preview of a character (spec 020, D-032). */
@@ -56,11 +59,11 @@ const LINE_HEIGHT = 17;
 const DRAG_THRESHOLD = 4;
 
 export function Board(props: BoardProps) {
-  const { map, catalog, state } = props;
+  const { map, catalog, state, pawns } = props;
   // D-006: the board shows what the current player can use.
   const view = useMemo(
-    () => boardView(map, catalog, state, state.currentPlayer),
-    [map, catalog, state],
+    () => boardView(map, catalog, state, state.currentPlayer, pawns),
+    [map, catalog, state, pawns],
   );
 
   return (
@@ -232,6 +235,20 @@ function Pawns({ view, onPawnDrop, onNodeClick, onNodeDoubleClick, onNodeMenu }:
       onPointerCancel={onPawnDrop && (() => setDrag(null))}
       onLostPointerCapture={onPawnDrop && (() => setDrag(null))}
     >
+      {/* The rings around the occupied cells, under every pawn (spec 104, 2.4). */}
+      {view.pawns.map((pawn) => (
+        <g
+          key={`ring-${pawn.player}`}
+          className={[
+            styles.ring,
+            pawn.player === 'p1' ? styles.ringP1 : styles.ringP2,
+            pawn.isCurrent ? styles.ringCurrent : '',
+          ].join(' ')}
+        >
+          <circle className={styles.ringEdge} cx={pawn.ring.x} cy={pawn.ring.y} r={pawn.ring.radius} />
+          <circle className={styles.ringLine} cx={pawn.ring.x} cy={pawn.ring.y} r={pawn.ring.radius} />
+        </g>
+      ))}
       {target && (
         <circle
           className={styles.dropTarget}
@@ -257,11 +274,17 @@ function Pawns({ view, onPawnDrop, onNodeClick, onNodeDoubleClick, onNodeMenu }:
             onDoubleClick={onNodeDoubleClick && (() => onNodeDoubleClick(pawn.nodeId))}
             onContextMenu={onPawnDrop && onNodeMenu && menuHandler(onNodeMenu, pawn.nodeId)}
           >
-            <path d={PAWN_BODY_PATH} />
-            <circle cy={-PAWN_HEAD_Y} r={PAWN_HEAD_RADIUS} />
-            <text className={styles.pawnLabel} y={-PAWN_HEAD_Y}>
-              {pawn.label}
-            </text>
+            {pawn.look ? (
+              <FacePawn faceData={pawn.look.faceData} bodyId={pawn.look.bodyId} />
+            ) : (
+              <>
+                <path d={PAWN_BODY_PATH} />
+                <circle cy={-PAWN_HEAD_Y} r={PAWN_HEAD_RADIUS} />
+                <text className={styles.pawnLabel} y={-PAWN_HEAD_Y}>
+                  {pawn.label}
+                </text>
+              </>
+            )}
           </g>
         );
       })}

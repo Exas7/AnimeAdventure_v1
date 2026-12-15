@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useDoubleSpace } from '../ui/useDoubleSpace';
 import {
   canUndo,
@@ -83,6 +83,9 @@ import { missionRows } from '../missions/missionList';
 import { MissionTable } from '../missions/MissionTable';
 import { isPostponed, NOTHING_POSTPONED, postpone, type NotYet } from './notYet';
 import { buildSetup, defaultNewGameForm, playerNames, type NewGameForm } from './newGame';
+import { PawnChooser } from '../pawns/PawnChooser';
+import { availablePeople, type PawnChoices, type Person } from '../pawns/pawns';
+import { usePeople } from '../pawns/usePeople';
 import { orderChoices, type MapChoice } from './mapGroups';
 import { NewGameScreen, NewGameUnavailable } from './NewGameScreen';
 import { pawnDropAction, pawnDropWarnings } from './pawnDrop';
@@ -155,6 +158,8 @@ export function DirectorApp({ phone = false, resumeGame = null }: DirectorAppPro
     episodeContent: Record<string, CellContent> | null;
     /** The episode's special shopkeepers (D-035): they join the game's list. */
     keepers: Character[];
+    /** The episode's copies of the pawns' people (spec 104, 2.5). */
+    people: Person[];
   } | null>(null);
   // "Randomizza tutto" on a map (spec 030, D-046): what it did, and the
   // name of the episode once saved with "Salva anche come puntata".
@@ -405,6 +410,12 @@ export function DirectorApp({ phone = false, resumeGame = null }: DirectorAppPro
         }
       : null;
   const newGameContent: Record<string, CellContent> = newGameMap?.episodeContent ?? {};
+  // The pawns' people (spec 104): the browser's, then the episode's copies of the others.
+  const peopleLibrary = usePeople(showError);
+  const newGamePeople = useMemo(
+    () => availablePeople(peopleLibrary.people, newGameMap?.people ?? []),
+    [peopleLibrary.people, newGameMap?.people],
+  );
 
   const refreshPowers = () =>
     listReadyPowers()
@@ -468,9 +479,13 @@ export function DirectorApp({ phone = false, resumeGame = null }: DirectorAppPro
   };
 
   // Another map or episode: the form starts again from its proposals (spec 025, 2.3).
-  const useNewGameMap = (next: NonNullable<typeof newGameMap>, starters?: StarterProposals) => {
+  const useNewGameMap = (
+    next: NonNullable<typeof newGameMap>,
+    starters?: StarterProposals,
+    pawns?: PawnChoices,
+  ) => {
     setNewGameMap(next);
-    const form = defaultNewGameForm(next.map, starters);
+    const form = defaultNewGameForm(next.map, starters, pawns);
     // Against the AI, G2 is called «IA» again in the new form (spec 053, 2.1).
     setNewGameForm(
       arbitratedNewGame && aiLevel
@@ -544,8 +559,10 @@ export function DirectorApp({ phone = false, resumeGame = null }: DirectorAppPro
                   map: episode.map,
                   episodeContent: episode.content,
                   keepers: episode.keepers ?? [],
+                  people: episode.pawns?.people ?? [],
                 },
                 episode.starters,
+                episode.pawns?.choices,
               )
             : showError('Questa puntata non si riesce più a leggere.'),
         )
@@ -555,7 +572,7 @@ export function DirectorApp({ phone = false, resumeGame = null }: DirectorAppPro
     loadAnyMap(id)
       .then((map) =>
         map
-          ? useNewGameMap({ id, map, episodeContent: null, keepers: [] })
+          ? useNewGameMap({ id, map, episodeContent: null, keepers: [], people: [] })
           : showError('Questa mappa non si riesce più a leggere.'),
       )
       .catch((cause: unknown) => showError(`Impossibile aprire la mappa: ${describeError(cause)}`));
@@ -700,7 +717,7 @@ export function DirectorApp({ phone = false, resumeGame = null }: DirectorAppPro
           onChoose={(index) => setChoice(chooseCard(choice, index))}
           onShowOther={() => setChoice(showOther(choice))}
           onBack={() => setScreen('newGame')}
-          onStart={() => startGame(buildSetup(form, choice, newGameContext, newGameContent))}
+          onStart={() => startGame(buildSetup(form, choice, newGameContext, newGameContent, newGamePeople))}
           onOpenStream={arbitratedNewGame ? undefined : openStream}
         />
       </>
@@ -733,6 +750,15 @@ export function DirectorApp({ phone = false, resumeGame = null }: DirectorAppPro
             content={newGameContent}
             form={newGameForm}
             onChange={setNewGameForm}
+            pawns={
+              <PawnChooser
+                people={newGamePeople}
+                library={peopleLibrary}
+                choices={newGameForm.pawns}
+                onChange={(pawns) => setNewGameForm({ ...newGameForm, pawns })}
+                showError={showError}
+              />
+            }
             readyPowers={readyPowers}
             onCreatePower={createPower}
             onOpenChoice={() => {
@@ -1110,6 +1136,7 @@ export function DirectorApp({ phone = false, resumeGame = null }: DirectorAppPro
             catalog={game.catalog}
             items={game.items}
             state={state}
+            pawns={game.pawns}
             overlay={shownInDirector(screens)}
             previewOnly={preview !== null}
             onNodeClick={exploring ? undefined : handleNodeClick}

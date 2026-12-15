@@ -5,10 +5,12 @@ import type {
   GameState,
   MapEdge,
   MapNode,
+  PawnLook,
   PlayerId,
   Point,
 } from '../engine';
 import { awayCells } from '../engine';
+import { facePawnShape } from '../pawns/figure';
 
 /** Board drawing width in SVG units; the height follows the background (16:9 without). */
 export const BOARD_WIDTH = 1600;
@@ -139,6 +141,10 @@ export interface PawnView {
   y: number;
   label: string;
   isCurrent: boolean;
+  /** A pawn with a face (spec 104); missing for the little figure. */
+  look?: PawnLook;
+  /** The ring in the player's colour around the cell (spec 104, 2.4). */
+  ring: { x: number; y: number; radius: number };
 }
 
 export interface BoardView {
@@ -156,6 +162,7 @@ export function boardView(
   catalog: Character[],
   state: GameState,
   viewer: PlayerId,
+  pawns: Partial<Record<PlayerId, PawnLook>> = {},
 ): BoardView {
   const nodesById = new Map(map.nodes.map((node) => [node.id, node]));
   const size = boardSize(map);
@@ -167,7 +174,7 @@ export function boardView(
       away: awayCells(state),
       isClosed: (edge) => state.edgeLocks[edge.id]?.[viewer] ?? edge.locked,
     }),
-    pawns: pawnViews(state, nodesById, toBoard),
+    pawns: pawnViews(state, nodesById, toBoard, pawns, size),
   };
 }
 
@@ -407,13 +414,23 @@ export function pawnLabel(name: string): string {
   return trimmed.length <= 3 ? trimmed : trimmed.charAt(0).toUpperCase();
 }
 
+/** Room between a cell and the ring around it (spec 104, 2.4). */
+export const RING_GAP = 7;
+/** Between the two rings when both players stand on one cell: G1's is the outer one. */
+export const RING_STEP = 10;
+/** Half the width of the ring's dark edge, drawn 12 wide. */
+const RING_EDGE = 6;
+
 function pawnViews(
   state: GameState,
   nodesById: Map<string, MapNode>,
   toBoard: (point: Point) => Point,
+  looks: Partial<Record<PlayerId, PawnLook>>,
+  size: BoardSize,
 ): PawnView[] {
   const players: PlayerId[] = ['p1', 'p2'];
   const together = state.players.p1.position === state.players.p2.position;
+  const halfWidth = (playerId: PlayerId) => (looks[playerId] ? facePawnShape().halfWidth : PAWN_HALF_WIDTH);
 
   return players.flatMap((playerId, index): PawnView[] => {
     const player = state.players[playerId];
@@ -422,20 +439,60 @@ function pawnViews(
       return [];
     }
     const center = toBoard(node);
-    const lift = pawnLift(ROLE_RADIUS[cellRole(node, state.cells[node.id])]);
-    // Two pawns on the same cell stand side by side.
-    const shift = together ? (index === 0 ? -1 : 1) * (PAWN_HALF_WIDTH + 2) : 0;
+    const radius = ROLE_RADIUS[cellRole(node, state.cells[node.id])];
+    const lift = pawnLift(radius);
+    // Two pawns on the same cell stand side by side, the wider one setting the distance;
+    // their rings go one inside the other, the first player's outside.
+    const shift = together ? (index === 0 ? -1 : 1) * (Math.max(halfWidth('p1'), halfWidth('p2')) + 2) : 0;
+    const ringRadius = radius + RING_GAP + (together && index === 0 ? RING_STEP : 0);
+    const look = looks[playerId];
+    const at = look
+      ? facePawnPlace(playerId, center, radius, center.y - lift, center.x + shift, together, size)
+      : { x: center.x + shift, y: center.y - lift };
     return [
       {
         player: playerId,
         nodeId: node.id,
-        x: center.x + shift,
-        y: center.y - lift,
+        x: at.x,
+        y: at.y,
         label: pawnLabel(player.name),
         isCurrent: state.currentPlayer === playerId,
+        ...(look ? { look } : {}),
+        ring: { x: center.x, y: center.y, radius: ringRadius },
       },
     ];
   });
+}
+
+/**
+ * Where a pawn with a face stands (spec 104, 2.4). It is tall: when its head
+ * would leave the top of the board it stands beside its cell, G1 on the left
+ * and G2 on the right (the other side when there is no room), feet low enough
+ * to stay whole; the ring still marks the cell. Near the sides it moves in.
+ */
+function facePawnPlace(
+  playerId: PlayerId,
+  center: Point,
+  radius: number,
+  y: number,
+  x: number,
+  together: boolean,
+  size: BoardSize,
+): Point {
+  const shape = facePawnShape();
+  const side = shape.body.width / 2;
+  const inside = (value: number) => Math.min(Math.max(value, side), size.width - side);
+  if (y - shape.height >= 0) {
+    return { x: inside(x), y };
+  }
+  const away = radius + RING_GAP + (together ? RING_STEP : 0) + RING_EDGE + side;
+  const preferred = playerId === 'p1' ? -1 : 1;
+  const fits = (direction: number) => {
+    const beside = center.x + direction * away;
+    return beside - side >= 0 && beside + side <= size.width;
+  };
+  const direction = fits(preferred) ? preferred : -preferred;
+  return { x: inside(center.x + direction * away), y: Math.max(center.y + radius, shape.height) };
 }
 
 /**

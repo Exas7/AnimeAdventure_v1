@@ -120,6 +120,29 @@ describe('new game screen (spec 003, 2.2; spec 025, 2.3)', () => {
     expect(state.players.p2.coins).toBe(2000);
   });
 
+  it("the episode's pawns: changed for this game only, the game keeps only the chosen face (spec 104, 2.5)", () => {
+    const people = [
+      {
+        id: 'persona-s',
+        name: 'Sabaku no Maiku',
+        faces: [
+          { id: 'f1', imageData: 'data:image/webp;base64,AA' },
+          { id: 'f2', imageData: 'data:image/webp;base64,BB' },
+        ],
+      },
+    ];
+    const episodePawns = { p1: { personId: 'persona-s', faceId: 'f1', bodyId: 'goku' } };
+    const form = defaultNewGameForm(testMap, episodeProposals(), episodePawns);
+    const changed: NewGameForm = { ...form, pawns: { p1: { personId: 'persona-s', faceId: 'f2', bodyId: 'nail' } } };
+    expect(episodePawns.p1.faceId).toBe('f1');
+    const choice = chooseCard(showOther(chooseCard(startChoice('p1'), 0)), 0);
+    expect(buildSetup(changed, choice, context, testContent, people).pawns).toEqual({
+      p1: { name: 'Sabaku no Maiku', faceData: 'data:image/webp;base64,BB', bodyId: 'nail' },
+    });
+    expect(buildSetup(form, choice, context, testContent).pawns).toBeUndefined();
+    expect(createGame(buildSetup(changed, choice, context, testContent, people)).pawns?.p1?.bodyId).toBe('nail');
+  });
+
   it('a player who has not chosen yet cannot start the game', () => {
     const form = defaultNewGameForm(testMap, episodeProposals());
     expect(() => buildSetup(form, chooseCard(startChoice('p1'), 0), context, {})).toThrow(

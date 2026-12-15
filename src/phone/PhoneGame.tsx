@@ -772,6 +772,7 @@ export function PhoneGame({ session, game, phone, onMenu, onGameOver }: PhoneGam
           catalog={game.catalog}
           items={game.items}
           state={state}
+          pawns={game.pawns}
           overlay={stageOverlay}
           onNodeClick={mapOff ? undefined : handleNodeClick}
           onNextLine={nextLine}

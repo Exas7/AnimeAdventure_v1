@@ -32,6 +32,8 @@ interface NewGameScreenProps {
   content: Record<string, CellContent>;
   form: NewGameForm;
   onChange(form: NewGameForm): void;
+  /** The pawns of both players (spec 104, 2.5), changeable for this game only. */
+  pawns?: ReactNode;
   /** The list of ready powers (D-037). */
   readyPowers: ReadyPower[];
   /**
@@ -151,6 +153,18 @@ export function NewGameScreen(props: NewGameScreenProps) {
           </section>
         ))}
       </div>
+
+      {props.pawns && (
+        <section>
+          <h3 className={styles.subtitle}>
+            Pedine{' '}
+            <InfoButton label="Pedine">
+              Qui si cambiano solo per questa partita: la puntata salvata resta com'è.
+            </InfoButton>
+          </h3>
+          {props.pawns}
+        </section>
+      )}
 
       {guides.length > 0 && (
         <div className={styles.guides}>

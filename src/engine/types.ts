@@ -299,12 +299,21 @@ export interface GameContext {
   items: ItemDefinition[];
 }
 
+/** A pawn with a face in a game (spec 104, D-118): the chosen face only, and the body. */
+export interface PawnLook {
+  name: string;
+  faceData: string;
+  bodyId: string;
+}
+
 export interface GameSetup extends GameContext {
   /** Starting content of the cells: node id -> content. */
   content: Record<string, CellContent>;
   players: Record<PlayerId, PlayerSetup>;
   firstPlayer: PlayerId;
   startingCoins: number;
+  /** Players with a pawn with a face; the others keep the little figure. */
+  pawns?: Partial<Record<PlayerId, PawnLook>>;
 }
 
 // ---------------------------------------------------------------------------
@@ -558,4 +567,9 @@ export interface Game extends GameContext {
   opponent?: Opponent;
   /** PvP / PvIA, with the app as the arbiter (spec 076, D-101); missing in a game of the director. */
   arbitrated?: boolean;
+  /**
+   * Pawns with a face (spec 104): kept beside the history, not in every
+   * state, so the faces are stored once. Missing in games saved before.
+   */
+  pawns?: Partial<Record<PlayerId, PawnLook>>;
 }

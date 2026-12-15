@@ -5,6 +5,8 @@ import {
   type GameSetup,
   type PlayerId,
 } from '../engine';
+import { PAWN_BODY_IDS } from '../pawns/figure';
+import { gamePawns, type PawnChoices, type Person } from '../pawns/pawns';
 import { emptyProposals, type StarterProposals } from '../starters/proposals';
 import { readyPowerDefinition } from '../starters/readyPowers';
 import { chosenProposal, type StarterChoice } from '../starters/starterChoice';
@@ -22,6 +24,8 @@ export interface NewGameForm {
    * the scene of the choice.
    */
   proposals: StarterProposals;
+  /** The pawns with a face (spec 104, 2.5): the episode's, changeable for this game only. */
+  pawns: PawnChoices;
   startingCoins: number;
   firstPlayer: PlayerId;
 }
@@ -33,7 +37,11 @@ const DEFAULT_NAMES: Record<PlayerId, string> = { p1: 'G1', p2: 'G2' };
  * copied so that changing them leaves the episode as it is. Without an
  * episode the proposals start empty.
  */
-export function defaultNewGameForm(map: GameMap, proposals?: StarterProposals): NewGameForm {
+export function defaultNewGameForm(
+  map: GameMap,
+  proposals?: StarterProposals,
+  pawns: PawnChoices = {},
+): NewGameForm {
   const starts = map.nodes.filter((node) => node.type === 'start');
   const player = (index: number, playerId: PlayerId): PlayerForm => ({
     name: DEFAULT_NAMES[playerId],
@@ -42,6 +50,7 @@ export function defaultNewGameForm(map: GameMap, proposals?: StarterProposals): 
   return {
     players: { p1: player(0, 'p1'), p2: player(1, 'p2') },
     proposals: proposals ? structuredClone(proposals) : emptyProposals(),
+    pawns: structuredClone(pawns),
     // As in the channel's graphic, "invece che 1.000$" (spec 030, 2.5).
     startingCoins: 1000,
     firstPlayer: 'p1',
@@ -57,13 +66,16 @@ export function playerNames(form: NewGameForm): Record<PlayerId, string> {
 /**
  * Turns the form and the starters chosen in the scene into the setup the
  * engine expects. Both players must have chosen a proposal with a character.
+ * Of the pawns' people the game keeps only the chosen faces (spec 104, 2.5).
  */
 export function buildSetup(
   form: NewGameForm,
   choice: StarterChoice,
   context: GameContext,
   content: Record<string, CellContent>,
+  people: Person[] = [],
 ): GameSetup {
+  const pawns = gamePawns({ choices: form.pawns, people }, PAWN_BODY_IDS);
   const names = playerNames(form);
   const player = (playerId: PlayerId) => {
     const chosen = chosenProposal(form.proposals, choice, playerId);
@@ -84,5 +96,6 @@ export function buildSetup(
     players: { p1: player('p1'), p2: player('p2') },
     firstPlayer: form.firstPlayer,
     startingCoins: form.startingCoins,
+    ...(pawns ? { pawns } : {}),
   };
 }

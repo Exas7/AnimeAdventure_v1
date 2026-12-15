@@ -7,6 +7,7 @@ import {
 } from '../engine';
 import { looksLikeSpecialKeeper } from '../catalog/specialKeepers';
 import { isMapData } from '../editor/mapFile';
+import { looksLikeEpisodePawns, type EpisodePawns } from '../pawns/pawns';
 import { looksLikeProposals, type StarterProposals } from '../starters/proposals';
 
 /** A prepared episode (D-019): a copy of the map plus the content of its cells. */
@@ -24,6 +25,12 @@ export interface Episode {
    * (spec 025, D-038). Missing in episodes saved before, or when none is set.
    */
   starters?: StarterProposals;
+  /**
+   * The pawns with a face (spec 104, D-118): each player's choice and copies
+   * of the people used. Missing in episodes saved before, or when both
+   * players keep the little figure.
+   */
+  pawns?: EpisodePawns;
 }
 
 /** Internal code: stays 'arkanite-…' after the rename, or old files would not open (D-020). */
@@ -35,9 +42,10 @@ const EPISODE_FORMAT = 'arkanite-episode';
  * 1: first format. 2: balloon and task become lines (D-031). 3: copies of
  * the special shopkeepers (D-035); older files simply have none. 4: the
  * proposed starters (D-038); older files simply have none. 5: missions in
- * the cells (D-039); older cells keep their format, read as a fight.
+ * the cells (D-039); older cells keep their format, read as a fight. 6: the
+ * pawns with a face (D-118); older files simply have none.
  */
-export const EPISODE_FORMAT_VERSION = 5;
+export const EPISODE_FORMAT_VERSION = 6;
 
 /** An episode file that cannot be loaded. The message is meant for the host. */
 export class EpisodeFileError extends Error {
@@ -100,12 +108,13 @@ export function isEpisodeData(value: unknown): value is Episode {
     return false;
   }
   const nodeIds = new Set(value.map.nodes.map((node) => node.id));
-  const { content, keepers, starters } = value;
+  const { content, keepers, starters, pawns } = value;
   return (
     isRecord(content) &&
     Object.entries(content).every(([nodeId, cell]) => nodeIds.has(nodeId) && isCellContent(cell)) &&
     (keepers === undefined || (Array.isArray(keepers) && keepers.every(looksLikeSpecialKeeper))) &&
-    (starters === undefined || looksLikeProposals(starters))
+    (starters === undefined || looksLikeProposals(starters)) &&
+    (pawns === undefined || looksLikeEpisodePawns(pawns))
   );
 }
 

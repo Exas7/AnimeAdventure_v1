@@ -173,6 +173,39 @@
   stroke-width: 5;
 }
 
+/*
+ * The ring around the cell of each pawn (spec 104, 2.4): the player's colour
+ * over a dark edge, a white edge for the player whose turn it is.
+ */
+.ring {
+  pointer-events: none;
+}
+
+.ring circle {
+  fill: none;
+}
+
+.ringEdge {
+  stroke: #0b1020;
+  stroke-width: 12;
+}
+
+.ringCurrent .ringEdge {
+  stroke: #ffffff;
+}
+
+.ringLine {
+  stroke-width: 7.5;
+}
+
+.ringP1 .ringLine {
+  stroke: var(--p1);
+}
+
+.ringP2 .ringLine {
+  stroke: var(--p2);
+}
+
 /* Director only: pawns are moved by dragging them (D-026). */
 .pawnDraggable {
   pointer-events: auto;

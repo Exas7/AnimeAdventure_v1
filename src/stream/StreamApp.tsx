@@ -111,6 +111,7 @@ function StreamScreen({ view, choice, battle, heardFromDirector }: StreamScreenP
             catalog={view.catalog}
             items={view.items}
             state={view.state}
+            pawns={view.pawns}
             overlay={view.overlay}
             highlighted={view.highlight ? new Set(view.highlight) : undefined}
           />

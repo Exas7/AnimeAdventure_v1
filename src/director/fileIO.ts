@@ -2,6 +2,7 @@ import { renameBabidiText } from '../storage/renameBabidi';
 import { parseGame, serializeGame, type Game, type GameMap } from '../engine';
 import { serializeMap } from '../editor/mapFile';
 import { serializeEpisode, type Episode } from '../episode/episodeFile';
+import { serializePerson, type Person } from '../pawns/pawns';
 
 /** Downloads the game as a .json file (spec 001, section 8). */
 export function downloadGame(game: Game): void {
@@ -16,6 +17,11 @@ export function downloadMap(map: GameMap): void {
 /** Downloads a prepared episode as a .json file: map copy and content (D-019). */
 export function downloadEpisode(episode: Episode): void {
   downloadText(serializeEpisode(episode), `puntata-${slugOf(episode.name)}.json`);
+}
+
+/** Downloads a person of the pawns with all their faces (spec 104, 2.1). */
+export function downloadPerson(person: Person): void {
+  downloadText(serializePerson(person), `persona-${slugOf(person.name)}.json`);
 }
 
 /** Downloads a CSV for Excel: the catalog of missions or the quiz questions (D-041). */

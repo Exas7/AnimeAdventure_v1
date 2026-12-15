@@ -120,7 +120,8 @@ describe('the sixth character (spec 061, criterion 3; D-091)', () => {
 
 describe('saved games (spec 061; D-090, D-091)', () => {
   it('version 6 keeps the lost challenges and the sixth', () => {
-    expect(SAVE_FORMAT_VERSION).toBe(6);
+    // Version 7 (spec 104) adds the pawns with a face and keeps these fields.
+    expect(SAVE_FORMAT_VERSION).toBe(7);
     const game = lostAtC1();
     const loaded = parseGame(serializeGame(game));
     expect(currentState(loaded).defeats).toEqual([{ player: 'p1', nodeId: 'c1' }]);

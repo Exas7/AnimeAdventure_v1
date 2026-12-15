@@ -217,6 +217,20 @@ describe('episode file (spec 007, criterion 9)', () => {
     expect(() => parseEpisode(broken)).toThrow(/mancano parti della puntata/);
   });
 
+  it('the pawns and copies of their people travel with the episode; version 5 still opens (spec 104)', () => {
+    const person = { id: 'persona-s', name: 'Sabaku', faces: [{ id: 'f1', imageData: 'data:image/webp;base64,AA' }] };
+    const withPawns: Episode = {
+      ...episode,
+      pawns: { choices: { p1: { personId: 'persona-s', faceId: 'f1', bodyId: 'goku' } }, people: [person] },
+    };
+    expect(parseEpisode(serializeEpisode(withPawns))).toEqual(withPawns);
+    const broken = serializeEpisode({ ...withPawns, pawns: { choices: {}, people: [{ ...person, faces: 'no' }] } } as never);
+    expect(() => parseEpisode(broken)).toThrow(/mancano parti della puntata/);
+    const old = JSON.parse(serializeEpisode(episode)) as { version: number };
+    old.version = 5;
+    expect(parseEpisode(JSON.stringify(old))).toEqual(episode);
+  });
+
   it('a file of version 2 has no shopkeeper copies and is read as before', () => {
     const old = JSON.parse(serializeEpisode(episode)) as { version: number };
     old.version = 2;

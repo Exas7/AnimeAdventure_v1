@@ -20,11 +20,12 @@ import { renameBabidi } from './renameBabidi';
 // 9 the power to retry a lost challenge in the lists made before (D-090),
 // version 10 the ready powers of spec 063 in the lists made before,
 // version 11 «Doppia azione» in place of «Doppio movimento» (spec 067),
-// version 12 «Babidi» in place of «Bobbidi» in everything saved (spec 079).
+// version 12 «Babidi» in place of «Bobbidi» in everything saved (spec 079),
+// version 13 the people of the pawns with a face (spec 104, D-118).
 
 /** Internal code: stays 'arkanite' after the rename, or saved data would vanish (D-020). */
 const DB_NAME = 'arkanite';
-const DB_VERSION = 12;
+const DB_VERSION = 13;
 
 export type StoreName =
   | 'autosave'
@@ -35,7 +36,8 @@ export type StoreName =
   | 'keepers'
   | 'powers'
   | 'missions'
-  | 'questions';
+  | 'questions'
+  | 'people';
 const STORES: StoreName[] = [
   'autosave',
   'catalog',
@@ -46,6 +48,7 @@ const STORES: StoreName[] = [
   'powers',
   'missions',
   'questions',
+  'people',
 ];
 
 function openDatabase(): Promise<IDBDatabase> {

@@ -15,8 +15,9 @@ const SAVE_FORMAT = 'arkanite-game';
  *    files instead of dropping their missions (spec 038).
  * 6: lost challenges and the sixth character (spec 061, D-090, D-091); the
  *    new fields are optional, as in version 5.
+ * 7: pawns with a face (spec 104, D-118); optional, as in version 5.
  */
-export const SAVE_FORMAT_VERSION = 6;
+export const SAVE_FORMAT_VERSION = 7;
 
 /** A save file that cannot be loaded. The message is meant for the host. */
 export class SaveFileError extends Error {
@@ -138,13 +139,28 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
+/** Pawns with a face (spec 104): for each player present, a name, a face and a body. */
+function looksLikePawns(value: unknown): boolean {
+  return (
+    isRecord(value) &&
+    Object.values(value).every(
+      (look) =>
+        isRecord(look) &&
+        typeof look.name === 'string' &&
+        typeof look.faceData === 'string' &&
+        typeof look.bodyId === 'string',
+    )
+  );
+}
+
 /** Checks the overall shape of a game; it does not validate every single field. */
 function looksLikeGame(value: unknown): value is Game {
   if (!isRecord(value)) {
     return false;
   }
-  const { map, catalog, items, history } = value;
+  const { map, catalog, items, history, pawns } = value;
   return (
+    (pawns === undefined || looksLikePawns(pawns)) &&
     isRecord(map) &&
     Array.isArray(map.nodes) &&
     Array.isArray(map.edges) &&

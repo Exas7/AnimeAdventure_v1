@@ -74,6 +74,13 @@
   overflow-y: auto;
 }
 
+/* "Pedine" mode (spec 104, 2.2): the two players' pawns, one band each. */
+.pawns {
+  height: 100%;
+  padding: 12px 4px;
+  overflow-y: auto;
+}
+
 /* "Elenco" (spec 029, 2.2): all the missions instead of the map. */
 .missionList {
   display: flex;

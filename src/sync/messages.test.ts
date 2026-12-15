@@ -72,6 +72,14 @@ describe('messages between windows (spec 003, criterion 5)', () => {
     expect(parseSyncMessage({ app: 'arkanite', type: 'streamSeen', seen: 'hidden' })).toBeNull();
   });
 
+  it('carries the pawns with a face; damaged ones drop the message (spec 104)', () => {
+    const game = { ...createGame(testSetup()), pawns: { p2: { name: 'Sabaku no Maiku', faceData: 'data:image/webp;base64,AA', bodyId: 'goku' } } };
+    const view = buildLiveView(game, null, DEFAULT_LAYOUT);
+    expect(view.pawns).toEqual(game.pawns);
+    expect(parseSyncMessage(viewMessage(view))).toEqual(viewMessage(view));
+    expect(parseSyncMessage(viewMessage({ ...view, pawns: { p2: { name: 'X' } } } as never))).toBeNull();
+  });
+
   it('ignores malformed messages or messages from another app', () => {
     for (const data of [
       null,

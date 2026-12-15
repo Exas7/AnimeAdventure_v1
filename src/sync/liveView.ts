@@ -5,6 +5,8 @@ import {
   type GameMap,
   type GameState,
   type ItemDefinition,
+  type PawnLook,
+  type PlayerId,
 } from '../engine';
 
 import type { StreamLayout } from './streamLayout';
@@ -27,6 +29,8 @@ export interface LiveView {
   layout: StreamLayout;
   /** Cells where a travel item can take the pawn, while the host chooses (spec 047). */
   highlight?: string[] | null;
+  /** Players with a pawn with a face (spec 104); missing for the little figures. */
+  pawns?: Partial<Record<PlayerId, PawnLook>>;
 }
 
 export function buildLiveView(
@@ -43,5 +47,6 @@ export function buildLiveView(
     overlay,
     layout,
     highlight,
+    ...(game.pawns ? { pawns: game.pawns } : {}),
   };
 }

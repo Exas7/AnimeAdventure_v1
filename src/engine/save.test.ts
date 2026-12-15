@@ -123,6 +123,14 @@ describe('save and load (spec 001, criteria 19-20)', () => {
     expect(parseGame(JSON.stringify(file))).toEqual(parseGame(serializeGame(game)));
   });
 
+  it('the pawns with a face are saved beside the history (spec 104, version 7)', () => {
+    const game = { ...playedGame(), pawns: { p1: { name: 'Sabaku no Maiku', faceData: 'data:image/webp;base64,AA', bodyId: 'goku' } } };
+    expect(parseGame(serializeGame(game))).toEqual(game);
+    const broken = JSON.parse(serializeGame(game)) as { game: { pawns: unknown } };
+    broken.game.pawns = { p1: { name: 'X' } };
+    expectSaveError(JSON.stringify(broken), /non è un salvataggio|danneggiato|mancano/);
+  });
+
   it('C20: a damaged or unknown file gives a clear error', () => {
     const saved = serializeGame(playedGame());
 
